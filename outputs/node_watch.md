@@ -1,13 +1,13 @@
-# CAISO Node Watch — draft 2026-12-01
+# CAISO Node Watch — draft 2026-12-08
 
-Sources: CAISO Public Queue Report (run date 2026-11-30), CAISO Cluster 15 report (posted 2026-07-16),
+Sources: CAISO Public Queue Report (run date 2026-12-07), CAISO Cluster 15 report (posted 2026-07-16),
 CAISO notice "PG&E information on POI availability for Cluster 16" (2026-01-15), OpenStreetMap substations (ODbL).
 All MW are net-to-grid as filed. No figure below states a *cause*; the CAISO files carry none.
 
 ## The state of the queue in three numbers
 
-- **Legacy pipeline (Cluster 14 and earlier):** 260 active projects, 73,748 MW,
-  92% with storage, 209 already under executed IAs.
+- **Legacy pipeline (Cluster 14 and earlier):** 258 active projects, 73,700 MW,
+  92% with storage, 208 already under executed IAs.
 - **Cluster 15 today:** 86 active projects, 28,449 MW (21,513 MW storage).
   84 projects / 30,564 MW have withdrawn — 52%
   of the 59,013 MW this file records as entering the cluster.
@@ -38,7 +38,7 @@ Transmission Interconnection Handbook will not reflect this "until updated, no E
 | WINDHUB SUBSTATION      | KERN           | SCE       |               4050 |             550 |           2268 |           1450 |            0.34 |           0.55 |
 | RED BLUFF SUBSTATION    | RIVERSIDE      | SCE       |               2867 |             725 |           1620 |           3025 |            0.84 |           1    |
 | VINCENT SUBSTATION      | LOS ANGELES    | SCE       |               2070 |            1450 |            199 |           1950 |            0.53 |           0.54 |
-| WHIRLWIND SUBSTATION    | KERN           | SCE       |               2472 |             801 |           2120 |            300 |            0.09 |           1    |
+| WHIRLWIND SUBSTATION    | KERN           | SCE       |               2424 |             801 |           2168 |            300 |            0.09 |           1    |
 | DELANEY-COLORADO RIVER  | MARICOPA       | DCRT      |               3200 |               0 |            500 |              0 |            0    |         nan    |
 | TROUT CANYON SUBSTATION | CLARK          | GLW       |               3000 |               0 |              0 |           1500 |            0.54 |           0    |
 | DRY LAKE SW STA         | KINGS          | PGAE      |                  0 |            2950 |              0 |              0 |            0    |           1    |
@@ -93,7 +93,7 @@ Allocation is CAISO's decision under Appendix DD; the file states no reason and 
 | RECTOR SUBSTATION          | TULARE         | SCE       |                   350 |                      0 |                    650 |            1.86 |
 | SPRINGVILLE SUBSTATION     | TULARE         | SCE       |                   345 |                      0 |                    630 |            1.83 |
 
-Example of why the window matters — Whirlwind (Kern, SCE): all-time churn 1.32 looks like a graveyard; storage churn since 2022 is 0.09, with 2,120 MW operating and 3,273 MW in pipeline. The old number describes 2008-era wind projects, not today's batteries.
+Example of why the window matters — Whirlwind (Kern, SCE): all-time churn 1.32 looks like a graveyard; storage churn since 2022 is 0.09, with 2,168 MW operating and 3,225 MW in pipeline. The old number describes 2008-era wind projects, not today's batteries.
 
 ## Withdrew after Phase II / Facilities Study results (public report; MW)
 
