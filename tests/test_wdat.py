@@ -319,3 +319,16 @@ def test_fast_track_rows_above_the_ceiling_are_held_out():
     assert pn.wdat_active_mw == 22.9 and pn.wdat_active_projects == 2
     assert pn.wdat_ft_over_cap_n == 1 and pn.wdat_ft_over_cap_mw == 157.0
     assert list(W.flag_ft_over_cap(w)) == [True, False, False, False]
+
+def test_pge_rejects_changing_input(tmp_path, monkeypatch):
+    path = write_wdat_pge(tmp_path / "pge.xlsx")
+    assert not wdat.load_utility("PGAE", path).empty
+    read_excel = wdat.pd.read_excel
+
+    def read_and_mutate(*args, **kwargs):
+        result = read_excel(*args, **kwargs)
+        if kwargs.get("header") is not None:
+            path.write_bytes(path.read_bytes() + b"changed")
+        return result
+    monkeypatch.setattr(wdat.pd, "read_excel", read_and_mutate)
+    assert wdat.load_utility("PGAE", path).empty
