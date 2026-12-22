@@ -90,7 +90,13 @@ def resolve_as_of(row: pd.Series, root: Path = ROOT) -> str:
         if method == "manual" or not method:
             return _iso(row.get("published", ""))
         if path is None or not path.exists():
-            return _iso(row.get("published", ""))
+            return "" if method == "pge_wdat_posted" else _iso(row.get("published", ""))
+        if method == "pge_wdat_posted":
+            header = pd.read_excel(path, sheet_name="Public Queue", header=None, nrows=1, usecols="A:D")
+            if header.shape[1] < 4 or str(header.iat[0, 0]).strip() != "PG&E Wholesale Distribution Queue Posted:":
+                return ""
+            value = header.iat[0, 3]
+            return _iso(value) if isinstance(value, (date, datetime)) else ""
         if method == "xlsx_run_date":
             return _iso(xlsx_run_date(path))
         if method == "zip_member_mtime":
@@ -99,8 +105,7 @@ def resolve_as_of(row: pd.Series, root: Path = ROOT) -> str:
             return "" if newest is None else datetime(*newest).date().isoformat()
         if method.startswith("csv_max:"):
             col = method.split(":", 1)[1]
-            # csv_max:<col>@<path> reads a derived file instead of the artifact (e.g. the parsed WDAT
-            # queue, whose raw xlsx carries no publication stamp)
+            # csv_max:<col>@<path> reads a derived file instead of the artifact.
             if "@" in col:
                 col, rel = col.split("@", 1)
                 path = root / rel
@@ -111,7 +116,7 @@ def resolve_as_of(row: pd.Series, root: Path = ROOT) -> str:
             vals = pd.to_datetime(df[col], errors="coerce", format="mixed").dropna()
             return "" if vals.empty else vals.max().date().isoformat()
     except Exception:  # noqa: BLE001
-        return _iso(row.get("published", ""))
+        return "" if method == "pge_wdat_posted" else _iso(row.get("published", ""))
     return _iso(row.get("published", ""))
 
 
@@ -122,6 +127,8 @@ def _severity(row: pd.Series, published: str, exists: bool, today: date) -> tupl
         # An undated source is never fresh. It is treated as stale so it is marked, not trusted.
         return UNDATED, None
     age = (today - date.fromisoformat(published)).days
+    if age < 0 and str(row.get("as_of_method", "")).strip() == "pge_wdat_posted":
+        return UNDATED, None
     if str(row.get("cadence", "")).strip() == "archival":
         return FRESH, age
     exp, sta = row.get("expired_days"), row.get("stale_days")
