@@ -1,6 +1,7 @@
 node_key,eia_plants,eia_nameplate_mw,eia_storage_mw,eia_storage_mwh,eia_storage_1h_mw,eia_tech,eia_operators,eia_owners,eia_pnodes,eia_first_year,eia_proposed_mw
 ANTELOPE,35.0,817.9,227.0,908.0,0.0,Solar Photovoltaic 591; Batteries 227,"AES Distributed Energy; Altus Power America Management, LLC; CD US Solar MT 2 LLC; Central Antelope Dry Ranch B, LLC; Onward Energy; Portal Ridge Solar, LLC …",Bayshore Solar A LLC; Bayshore Solar B LLC; Bayshore Solar C LLC; CD US Solar PO 2 LLC; Central Antelope Dry Ranch C LLC; Elevation Solar C …,TOT427A_7_N001,2013.0,0.0
 AVOCADO,2.0,45.9,40.0,40.0,40.0,Batteries 40; Conventional Hydroelectric 6,Metropolitan Water District of S CA; San Diego Gas & Electric Co,,,1985.0,0.0
+BARRE,3.0,279.6,88.8,284.2,20.0,Natural Gas Fired Combustion Turbine 191; Batteries 89,"Southern California Edison Co; Wellhead Services, Inc","W Power LLC; Wellhead Services, Inc",,2007.0,0.0
 BAY BOULEVARD,1.0,1.3,0.0,0.0,0.0,Solar Photovoltaic 1,MN8 Energy LLC,,,2018.0,0.0
 BELLOTA,1.0,132.0,132.0,528.0,0.0,Batteries 132,"North Central Valley Energy Storage, LLC",,,2023.0,0.0
 BIRDS LANDING,5.0,508.2,0.0,0.0,0.0,Onshore Wind Turbine 508,"Avangrid Power LLC; EDF Renewable Asset Holdings, Inc.; FPLE High Winds, LLC; NextEra Energy Montezuma Wind II, LLC","EDF Renewable Windfarm V, Inc; Florida Power & Light Co",,1990.0,0.0
