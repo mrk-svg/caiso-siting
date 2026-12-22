@@ -1,6 +1,7 @@
 """Staleness is measured against each source's own cadence, never against "is this today's file"."""
 from __future__ import annotations
 
+import hashlib
 from datetime import date
 
 import pandas as pd
@@ -93,7 +94,11 @@ def test_pge_wdat_posted_date_and_fail_closed(tmp_path):
     r = reg(artifact="wdat.xlsx", as_of_method="pge_wdat_posted", 
         published="2026-12-22", cadence="monthly", stale_days=60, expired_days=120, on_expired="withhold")
     today = date(2026, 12, 22)
-    def check():
+    def check(match=True):
+        if match and path.exists():
+            (tmp_path / "outputs").mkdir(exist_ok=True)
+            h = hashlib.sha256(path.read_bytes()).hexdigest()
+            (tmp_path / "outputs" / "wdat_projects.csv").write_text(f"utility,source_sha256\nPGAE,{h}\n")
         return freshness.check("s", today=today, registry=r, root=tmp_path)
     assert check().severity == freshness.MISSING
     wb = Workbook()
@@ -102,6 +107,10 @@ def test_pge_wdat_posted_date_and_fail_closed(tmp_path):
     ws["A1"] = "PG&E Wholesale Distribution Queue Posted:"
     ws["D1"] = date(2026, 11, 19)
     wb.save(path)
+    assert check(match=False).severity == freshness.UNDATED
+    (tmp_path / "outputs").mkdir(exist_ok=True)
+    (tmp_path / "outputs" / "wdat_projects.csv").write_text("utility,source_sha256\nPGAE,bad\n")
+    assert check(match=False).severity == freshness.UNDATED
     st = check()
     assert st.published == "2026-11-19"
     assert st.severity == freshness.FRESH
