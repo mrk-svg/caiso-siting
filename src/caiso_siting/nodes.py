@@ -456,6 +456,8 @@ def county_centroid_fallback(nodes: pd.DataFrame) -> pd.DataFrame:
     miss = nodes.lat.isna()
     c1 = nodes.state.fillna("") + "|" + nodes.county.fillna("").str.split("/").str[0]
     hit = miss & c1.isin(cent.index)
+    if not hit.any():
+        return nodes
     nodes.loc[hit, "lat"] = c1[hit].map(cent.lat).values
     nodes.loc[hit, "lon"] = c1[hit].map(cent.lon).values
     nodes.loc[hit, "geo_method"] = "county-centroid"
