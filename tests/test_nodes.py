@@ -715,3 +715,24 @@ def test_quarantine_drops_proven_wrong_positions(tmp_path, monkeypatch):
     assert g.geo_method == "exact" and g.lat == 36.0
     assert "disputed" in nodes.APPROX_METHODS
     assert "disputed" not in __import__("caiso_siting.eia860", fromlist=["x"]).REAL_POSITIONS
+
+
+def test_build_nodes_keeps_c16_out_of_c15_metrics():
+    base = ("X", "X", "KERN", "SCE")
+    pq = project_rows([(*base, "p", 10, 0, "ACTIVE", np.nan, False, "")])
+    c15 = project_rows([
+        (*base, "a", 100, 50, "ACTIVE", np.nan, False, ""),
+        (*base, "b", 100, 0, "WITHDRAWN", nodes.THIS_YEAR, False, ""),
+        (*base, "c", 300, 200, "ACTIVE", np.nan, False, ""),
+        (*base, "d", 900, 0, "WITHDRAWN", nodes.THIS_YEAR, False, ""),
+    ])
+    c15["cluster"] = ["C15", "C15", "C16", "C16"]
+    n = nodes.build_nodes(pq, c15).set_index("node_key").loc["X"]
+    assert n.c15_active_mw == 100
+    assert n.c16_active_mw == 300
+    assert n.c15_withdrawn_mw == 100
+    assert n.c15_survival == 0.5
+    assert n.pipeline_mw == 410
+    assert n.pipeline_storage_mw == 250
+    assert n.churn_n == 5
+    

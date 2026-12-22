@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-Node table: unify the Public Queue Report + Cluster 15 report per Point of
+Node table: unify the Public Queue Report + C15/C16 report per Point of
 Interconnection, geocode POIs, join official POI-availability statements, and
 emit a Leaflet map + node_watch.md.
 
 Inputs (all free):
   data/publicqueuereport.xlsx   CAISO public queue (Cluster 14 and earlier)
-  data/cluster15.xlsx           CAISO Cluster 15 report
+  data/cluster15.xlsx           CAISO C15/C16 report
   data/osm_substations.csv      Overpass export (see README)
   data/poi_overrides.csv        hand-verified coordinates (win over OSM)
   data/poi_availability.csv     official per-POI availability statements (CAISO/PTO notices)
@@ -19,7 +19,7 @@ Outputs:
 Metric definitions (read before quoting any of them):
   legacy_active_mw        active MW in the public report (C14 and earlier)
   c15_active_mw           active MW in the Cluster 15 report
-  pipeline_mw             the two above
+  pipeline_mw             legacy + C15 + C16 active MW
   operating_mw            completed MW in the public report
   wd_alltime_mw           every withdrawn MW since 2006 (includes dead wind/solar-era projects)
   wd_recent_mw            withdrawn in RECENT_FROM_YEAR..this year, both reports (a calendar-year window;
@@ -213,10 +213,14 @@ def build_nodes(pq: pd.DataFrame, c15: pd.DataFrame) -> pd.DataFrame:
     p2 = pq.get("study_fas_phase2", pd.Series("", index=pq.index)).fillna("").str.upper() == "COMPLETE"
     if "ia_status" not in pq:
         pq = pq.assign(ia_status="")
-
+    cluster = c15.get("cluster", pd.Series("C15", index=c15.index))
+    c16 = c15[cluster == "C16"]
+    c15 = c15[cluster == "C15"]
+  
     parts = [
         agg(pq, pq.sheet_status == "ACTIVE", "legacy_active"),
         agg(c15, c15.sheet_status == "ACTIVE", "c15_active"),
+        agg(c16, c16.sheet_status == "ACTIVE", "c16_active"),
         agg(pq, pq.sheet_status == "COMPLETED", "operating"),
         agg(both, wd, "wd_alltime"),
         agg(both, wd & recent, "wd_recent"),
@@ -248,8 +252,10 @@ def build_nodes(pq: pd.DataFrame, c15: pd.DataFrame) -> pd.DataFrame:
     nodes = labels.join(nodes, how="right").fillna({"poi_base": "", "county": "", "utility": "", "state": ""}).reset_index()
     nodes = nodes[nodes[key] != ""]
 
-    nodes["pipeline_mw"] = nodes.legacy_active_mw + nodes.c15_active_mw
-    nodes["pipeline_storage_mw"] = nodes.legacy_active_storage_mw + nodes.c15_active_storage_mw
+    nodes["pipeline_mw"] = nodes.legacy_active_mw + nodes.c15_active_mw + nodes.c16_active_mw
+    nodes["pipeline_storage_mw"] = (
+        nodes.legacy_active_storage_mw + nodes.c15_active_storage_mw + nodes.c16_active_storage_mw
+    )
     nz = lambda s: s.replace(0, float("nan"))
     nodes["storage_churn"] = (nodes.wd_recent_storage_mw /
                               nz(nodes.pipeline_storage_mw + nodes.operating_storage_mw)).round(2)
@@ -258,7 +264,7 @@ def build_nodes(pq: pd.DataFrame, c15: pd.DataFrame) -> pd.DataFrame:
     nodes["p2_attrition"] = (nodes.p2_withdrawn_mw / nz(nodes.p2_reached_mw)).round(2)
     # project counts behind each ratio, so a 3.33 built on two rows can be shown for what it is
     nodes["churn_n"] = (nodes.wd_recent_projects + nodes.legacy_active_projects + nodes.c15_active_projects
-                        + nodes.operating_projects).astype(int)
+                        + nodes.c16_active_projects + nodes.operating_projects).astype(int)
     nodes["c15_n"] = (nodes.c15_active_projects + nodes.c15_withdrawn_projects).astype(int)
     nodes["p2_n"] = nodes.p2_reached_projects.astype(int)
     return nodes.sort_values("pipeline_mw", ascending=False).reset_index(drop=True)
@@ -456,6 +462,8 @@ def county_centroid_fallback(nodes: pd.DataFrame) -> pd.DataFrame:
     miss = nodes.lat.isna()
     c1 = nodes.state.fillna("") + "|" + nodes.county.fillna("").str.split("/").str[0]
     hit = miss & c1.isin(cent.index)
+    if not hit.any():
+        return nodes
     nodes.loc[hit, "lat"] = c1[hit].map(cent.lat).values
     nodes.loc[hit, "lon"] = c1[hit].map(cent.lon).values
     nodes.loc[hit, "geo_method"] = "county-centroid"

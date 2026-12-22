@@ -129,6 +129,26 @@ def test_real_file_smoke(real_c15):
     assert (real_c15.sheet_status == "ACTIVE").sum() > 50
     assert (real_c15.sheet_status == "WITHDRAWN").sum() > 0
     assert set(real_c15.deliverability) <= {"ENERGY ONLY (REQ)", "FULL CAPACITY (REQ)", ""}
-    assert (real_c15.cluster == "C15").all()
+    assert real_c15.cluster.isin(["C15", "C16"]).all()
     assert (real_c15.node_key != "").all()
     assert real_c15.net_mw.notna().all()
+
+
+def test_c15_plus_workbook(tmp_path):
+    from openpyxl import load_workbook
+
+    names = ("C15+ Queue Report", "C15+ Withdrawn")
+    path = write_cluster15_xlsx(tmp_path / "c15plus.xlsx", sheet_names=names)
+    wb = load_workbook(path)
+    for ws in wb.worksheets:
+        ws.insert_rows(1)
+        ws.insert_cols(1)
+        ws.cell(2, 1, "Cluster")
+        for row in range(3, ws.max_row + 1):
+            ws.cell(row, 1, 15)
+    wb.worksheets[0].cell(3, 1, 16)
+    wb.save(path)
+    df = cluster15.load(path)
+    assert df.sheet_status.value_counts().to_dict() == {"ACTIVE": 3, "WITHDRAWN": 2}
+    assert df.cluster.value_counts().to_dict() == {"C15": 4, "C16": 1}
+    assert (df.study_process == df.cluster).all()
