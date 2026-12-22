@@ -76,6 +76,7 @@ def load_utility(util: str, path: Path | None = None) -> pd.DataFrame:
     if util not in MAPS:
         print(f"wdat: no column map for {util} — add one to MAPS (run `caiso-siting wdat inspect {path}`)")
         return pd.DataFrame()
+    source_hash = hashlib.sha256(path.read_bytes()).hexdigest() if util == "PGAE" else ""
     hdr = _find_header(path)
     raw = pd.read_excel(path, header=hdr, dtype=str)
     raw.columns = [re.sub(r"\s+", " ", str(c)).strip() for c in raw.columns]
@@ -116,7 +117,9 @@ def load_utility(util: str, path: Path | None = None) -> pd.DataFrame:
     out["node_key"] = out.poi.map(norm_poi)
     out["queue_year"] = out.request_received.dt.year
     out["cluster"] = "WDAT-" + util
-    out["source_sha256"] = hashlib.sha256(path.read_bytes()).hexdigest() if util == "PGAE" else ""
+    if util == "PGAE" and hashlib.sha256(path.read_bytes()).hexdigest() != source_hash:
+        return pd.DataFrame()
+    out["source_sha256"] = source_hash
     return add_provenance(out, path.name)
 
 
