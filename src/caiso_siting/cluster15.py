@@ -115,14 +115,14 @@ def main() -> None:
 
     a = df[df.sheet_status == "ACTIVE"]
     w = df[df.sheet_status == "WITHDRAWN"]
-    print(f"Cluster 15: {len(a)} active ({a.net_mw.sum():,.0f} MW, storage {a.storage_mw.sum():,.0f} MW) | "
+    print(f"Cluster 15+: {len(a)} active ({a.net_mw.sum():,.0f} MW, storage {a.storage_mw.sum():,.0f} MW) | "
           f"{len(w)} withdrawn ({w.net_mw.sum():,.0f} MW)")
     print(f"Active with storage: {a.has_storage.mean():.0%} | standalone storage: {a.is_standalone_storage.sum()}")
     print("\nActive MW by requested service type:")
     print(a.groupby("service_type").net_mw.agg(["count", "sum"]).round(0))
     print("\nActive MW by study area:")
     print(a.groupby("study_area").net_mw.agg(["count", "sum"]).sort_values("sum", ascending=False).round(0))
-    print("\nTop 15 C15 POIs by active MW:")
+    print("\nTop 15 C15+ POIs by active MW:")
     print(a.groupby(["poi_base", "county", "utility"]).net_mw.agg(["count", "sum"])
            .sort_values("sum", ascending=False).head(15).round(0))
     print("\nWithdrawals by month:")
