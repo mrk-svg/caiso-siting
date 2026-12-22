@@ -78,7 +78,7 @@ def test_the_real_registry_loads_and_every_row_resolves():
 
 
 def test_csv_max_can_read_a_derived_file(tmp_path):
-    """WDAT's raw xlsx has no publication stamp, so its as-of comes from the parsed queue."""
+    """csv_max can resolve dates from a separate derived CSV."""
     (tmp_path / "data").mkdir()
     (tmp_path / "outputs").mkdir()
     (tmp_path / "data" / "wdat.xlsx").write_bytes(b"PK")
@@ -86,3 +86,39 @@ def test_csv_max_can_read_a_derived_file(tmp_path):
     r = reg(artifact="data/wdat.xlsx", as_of_method="csv_max:request_received@outputs/w.csv", published="2026-01-01")
     st = freshness.check("s", today=date(2026, 9, 29), registry=r, root=tmp_path)
     assert st.published == "2026-08-19"
+
+def test_pge_wdat_posted_date_and_fail_closed(tmp_path):
+    from openpyxl import Workbook
+    path = tmp_path / "wdat.xlsx"
+    r = reg(artifact="wdat.xlsx", as_of_method="pge_wdat_posted", published="2026-12-22", cadence="monthly", stale_days=60, expired_days=120, on_expired="withhold")
+    today = date(2026, 12, 22)
+    def check():
+        return freshness.check("s", today=today, registry=r, root=tmp_path)
+    assert check().severity == freshness.MISSING
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Public Queue"
+    ws["A1"] = "PG&E Wholesale Distribution Queue Posted:"
+    ws["D1"] = date(2026, 11, 19)
+    wb.save(path)
+    st = check()
+    assert st.published == "2026-11-19"
+    assert st.severity == freshness.FRESH
+    ws["D1"] = date(2026, 10, 1)
+    wb.save(path)
+    assert check().severity == freshness.STALE
+    ws["D1"] = date(2027, 1, 1)
+    wb.save(path)
+    assert check().severity == freshness.UNDATED
+    ws["D1"] = "not a date"
+    wb.save(path)
+    assert check().severity == freshness.UNDATED
+    ws["D1"] = date(2026, 11, 19)
+    ws["A1"] = "unexpected"
+    wb.save(path)
+    assert check().severity == freshness.UNDATED
+    ws.title = "Wrong"
+    wb.save(path)
+    assert check().severity == freshness.UNDATED
+    path.write_bytes(b"not an xlsx")
+    assert check().severity == freshness.UNDATED
