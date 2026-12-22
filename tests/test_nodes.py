@@ -734,4 +734,5 @@ def test_build_nodes_keeps_c16_out_of_c15_metrics():
     assert n.c15_survival == 0.5
     assert n.pipeline_mw == 410
     assert n.pipeline_storage_mw == 250
+    assert n.churn_n == 5
     
