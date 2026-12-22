@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-CAISO Cluster 15 queue report parser.
+CAISO Cluster 15+ queue report parser.
 
 Source: https://www.caiso.com/documents/cluster-15-interconnection-requests.xlsx
-Two sheets ("Cluster 15", "Withdrawn") with a different schema from the
+Supports legacy and C15+ sheets, with a different schema from the
 Public Queue Report. This module normalizes it to the same column names used
 by caiso_queue.py so the two can be concatenated.
 
@@ -48,12 +48,15 @@ def load(path: Path | None = None) -> pd.DataFrame:
     frames = []
     xls = pd.ExcelFile(path)
     names = {n.strip().upper(): n for n in xls.sheet_names}  # CAISO leaves trailing spaces
-    for key, label in (("CLUSTER 15", "ACTIVE"), ("WITHDRAWN", "WITHDRAWN")):
+    for key, label in ((("CLUSTER 15", "C15+ QUEUE REPORT"), "ACTIVE"), (("WITHDRAWN", "C15+ WITHDRAWN"), "WITHDRAWN")):
         sheet = next((v for k, v in names.items() if k.startswith(key)), None)
         if sheet is None:
             sys.exit(f"sheet starting with '{key}' not found; sheets are {xls.sheet_names}")
-        raw = pd.read_excel(xls, sheet_name=sheet, dtype=str)
+        raw = pd.read_excel(xls, sheet_name=sheet, dtype=str, header=1 if sheet.strip().upper().startswith("C15+") else 0)
         raw.columns = [re.sub(r"\s+", " ", str(c)).strip() for c in raw.columns]
+        if sheet.strip().upper().startswith("C15+") and "Cluster" not in raw.columns:
+            sys.exit(f"Cluster column missing from {sheet}")
+        raw["Cluster"] = raw.get("Cluster", "15")
         df = raw.rename(columns=RENAME)
         df = df[df["project_name"].notna()].copy()
         df["sheet_status"] = label
@@ -88,8 +91,10 @@ def load(path: Path | None = None) -> pd.DataFrame:
         .mask(st.str.contains("FULL CAPACITY"), "FULL CAPACITY (REQ)")
     df["is_merchant"] = st.str.contains("MERCHANT")
 
-    df["cluster"] = "C15"
-    df["study_process"] = "C15"
+    df["cluster"] = pd.to_numeric(df["Cluster"], errors="raise").map({15: "C15", 16: "C16"})
+    if not df["cluster"].isin(["C15", "C16"]).all():
+        sys.exit("unsupported cluster in C15+ report; review phase assumptions")
+    df["study_process"] = df["cluster"]
     df["queue_year"] = df["queue_date"].dt.year
     df["withdrawn_year"] = df["withdrawn_date"].dt.year if "withdrawn_date" in df else pd.NA
     df["withdrew_post_phase2"] = False   # C15 Phase I results only landed mid-2026; no Phase II yet
