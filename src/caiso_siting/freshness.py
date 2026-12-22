@@ -13,6 +13,7 @@ node" rather than "we do not know". That is the failure this module is built to 
 """
 from __future__ import annotations
 
+import hashlib
 import zipfile
 from dataclasses import dataclass, field
 from datetime import date, datetime
@@ -96,6 +97,10 @@ def resolve_as_of(row: pd.Series, root: Path = ROOT) -> str:
             if header.shape[1] < 4 or str(header.iat[0, 0]).strip() != "PG&E Wholesale Distribution Queue Posted:":
                 return ""
             value = header.iat[0, 3]
+            projects = pd.read_csv(root / "outputs" / "wdat_projects.csv", dtype=str)
+            pge = projects[projects["utility"] == "PGAE"]
+            if pge.empty or not pge["source_sha256"].eq(hashlib.sha256(path.read_bytes()).hexdigest()).all():
+                return ""
             return _iso(value) if isinstance(value, (date, datetime)) else ""
         if method == "xlsx_run_date":
             return _iso(xlsx_run_date(path))
