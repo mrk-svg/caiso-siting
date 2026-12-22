@@ -52,7 +52,8 @@ def load(path: Path | None = None) -> pd.DataFrame:
         sheet = next((v for k, v in names.items() if k.startswith(key)), None)
         if sheet is None:
             sys.exit(f"sheet starting with '{key}' not found; sheets are {xls.sheet_names}")
-        raw = pd.read_excel(xls, sheet_name=sheet, dtype=str, header=1 if sheet.strip().upper().startswith("C15+") else 0)
+        raw = pd.read_excel(xls, sheet_name=sheet, dtype=str, 
+                            header=1 if sheet.strip().upper().startswith("C15+") else 0)
         raw.columns = [re.sub(r"\s+", " ", str(c)).strip() for c in raw.columns]
         if sheet.strip().upper().startswith("C15+") and "Cluster" not in raw.columns:
             sys.exit(f"Cluster column missing from {sheet}")
