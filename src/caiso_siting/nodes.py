@@ -213,10 +213,14 @@ def build_nodes(pq: pd.DataFrame, c15: pd.DataFrame) -> pd.DataFrame:
     p2 = pq.get("study_fas_phase2", pd.Series("", index=pq.index)).fillna("").str.upper() == "COMPLETE"
     if "ia_status" not in pq:
         pq = pq.assign(ia_status="")
-
+    cluster = c15.get("cluster", pd.Series("C15", index=c15.index))
+    c16 = c15[cluster == "C16"]
+    c15 = c15[cluster == "C15"]
+  
     parts = [
         agg(pq, pq.sheet_status == "ACTIVE", "legacy_active"),
         agg(c15, c15.sheet_status == "ACTIVE", "c15_active"),
+        agg(c16, c16.sheet_status == "ACTIVE", "c16_active"),
         agg(pq, pq.sheet_status == "COMPLETED", "operating"),
         agg(both, wd, "wd_alltime"),
         agg(both, wd & recent, "wd_recent"),
@@ -248,8 +252,10 @@ def build_nodes(pq: pd.DataFrame, c15: pd.DataFrame) -> pd.DataFrame:
     nodes = labels.join(nodes, how="right").fillna({"poi_base": "", "county": "", "utility": "", "state": ""}).reset_index()
     nodes = nodes[nodes[key] != ""]
 
-    nodes["pipeline_mw"] = nodes.legacy_active_mw + nodes.c15_active_mw
-    nodes["pipeline_storage_mw"] = nodes.legacy_active_storage_mw + nodes.c15_active_storage_mw
+    nodes["pipeline_mw"] = nodes.legacy_active_mw + nodes.c15_active_mw + nodes.c16_active_mw
+    nodes["pipeline_storage_mw"] = (
+        nodes.legacy_active_storage_mw + nodes.c15_active_storage_mw + nodes.c16_active_storage_mw
+      
     nz = lambda s: s.replace(0, float("nan"))
     nodes["storage_churn"] = (nodes.wd_recent_storage_mw /
                               nz(nodes.pipeline_storage_mw + nodes.operating_storage_mw)).round(2)
