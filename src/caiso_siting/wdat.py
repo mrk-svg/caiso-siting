@@ -19,6 +19,7 @@ so outputs/tpd_allocations.csv rows with in_generator_queue == False join to out
 """
 from __future__ import annotations
 
+import hashlib
 import re
 import sys
 from pathlib import Path
@@ -75,6 +76,7 @@ def load_utility(util: str, path: Path | None = None) -> pd.DataFrame:
     if util not in MAPS:
         print(f"wdat: no column map for {util} — add one to MAPS (run `caiso-siting wdat inspect {path}`)")
         return pd.DataFrame()
+    source_hash = hashlib.sha256(path.read_bytes()).hexdigest() if util == "PGAE" else ""
     hdr = _find_header(path)
     raw = pd.read_excel(path, header=hdr, dtype=str)
     raw.columns = [re.sub(r"\s+", " ", str(c)).strip() for c in raw.columns]
@@ -90,6 +92,8 @@ def load_utility(util: str, path: Path | None = None) -> pd.DataFrame:
             out[canon] = raw[col]
     if missing:
         print(f"wdat {util}: unmapped canonical columns {missing}")
+        if util == "PGAE" and set(missing) & {"queue_position", "poi", "status", "net_mw", "gen_type", "process"}:
+            return pd.DataFrame()
     out = out[out["queue_position"].notna() & out["poi"].notna()].copy()
     out["utility"] = util
     out["queue_position"] = out.queue_position.astype(str).str.strip()
@@ -113,6 +117,9 @@ def load_utility(util: str, path: Path | None = None) -> pd.DataFrame:
     out["node_key"] = out.poi.map(norm_poi)
     out["queue_year"] = out.request_received.dt.year
     out["cluster"] = "WDAT-" + util
+    if util == "PGAE" and hashlib.sha256(path.read_bytes()).hexdigest() != source_hash:
+        return pd.DataFrame()
+    out["source_sha256"] = source_hash
     return add_provenance(out, path.name)
 
 
