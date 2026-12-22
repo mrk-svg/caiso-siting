@@ -255,7 +255,7 @@ def build_nodes(pq: pd.DataFrame, c15: pd.DataFrame) -> pd.DataFrame:
     nodes["pipeline_mw"] = nodes.legacy_active_mw + nodes.c15_active_mw + nodes.c16_active_mw
     nodes["pipeline_storage_mw"] = (
         nodes.legacy_active_storage_mw + nodes.c15_active_storage_mw + nodes.c16_active_storage_mw
-      
+    )
     nz = lambda s: s.replace(0, float("nan"))
     nodes["storage_churn"] = (nodes.wd_recent_storage_mw /
                               nz(nodes.pipeline_storage_mw + nodes.operating_storage_mw)).round(2)
