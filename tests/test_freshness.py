@@ -90,7 +90,8 @@ def test_csv_max_can_read_a_derived_file(tmp_path):
 def test_pge_wdat_posted_date_and_fail_closed(tmp_path):
     from openpyxl import Workbook
     path = tmp_path / "wdat.xlsx"
-    r = reg(artifact="wdat.xlsx", as_of_method="pge_wdat_posted", published="2026-12-22", cadence="monthly", stale_days=60, expired_days=120, on_expired="withhold")
+    r = reg(artifact="wdat.xlsx", as_of_method="pge_wdat_posted", 
+        published="2026-12-22", cadence="monthly", stale_days=60, expired_days=120, on_expired="withhold")
     today = date(2026, 12, 22)
     def check():
         return freshness.check("s", today=today, registry=r, root=tmp_path)
