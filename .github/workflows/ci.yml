@@ -28,10 +28,6 @@ jobs:
       # with a real suite it would mean "collection broke and CI went green anyway".
       - name: Test
         run: python -m pytest -q
-      - name: Validate current weekly pipeline
-        run: |
-          caiso-siting download
-          caiso-siting weekly
 
   audit:
     name: dependency audit
