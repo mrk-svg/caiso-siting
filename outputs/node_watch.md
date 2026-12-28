@@ -1,21 +1,21 @@
-# CAISO Node Watch — draft 2026-12-22
+# CAISO Node Watch — draft 2026-12-28
 
-Sources: CAISO Public Queue Report (run date 2026-12-22), CAISO Cluster 15 report (posted 2026-07-16),
+Sources: CAISO Public Queue Report (run date 2026-12-28), CAISO Cluster 15 report (posted 2026-07-16),
 CAISO notice "PG&E information on POI availability for Cluster 16" (2026-01-15), OpenStreetMap substations (ODbL).
 All MW are net-to-grid as filed. No figure below states a *cause*; the CAISO files carry none.
 
 ## The state of the queue in three numbers
 
-- **Legacy pipeline (Cluster 14 and earlier):** 256 active projects, 73,350 MW,
+- **Legacy pipeline (Cluster 14 and earlier):** 255 active projects, 72,950 MW,
   92% with storage, 209 already under executed IAs.
 - **Cluster 15 today:** 213 active projects, 62,861 MW (46,934 MW storage).
   84 projects / 30,564 MW have withdrawn — 33%
   of the 93,425 MW this file records as entering the cluster.
   (CAISO's July 2025 briefing put the studied set at 145 projects / ~68 GW; that is a different population from the
   297 requests in this file, so the two are not differenced here.)
-- **Withdrawn 2022–2026 to date, both reports:** 109,418 MW,
-  of which 96,903 MW storage.
-  (All-time since 2006, both reports: 413,700 MW — a number that mostly describes
+- **Withdrawn 2022–2026 to date, both reports:** 109,818 MW,
+  of which 97,303 MW storage.
+  (All-time since 2006, both reports: 414,100 MW — a number that mostly describes
   dead wind and solar-era projects.)
 
 ## Official Cluster 16 POI statements (the layer no spreadsheet tool has)
@@ -66,7 +66,7 @@ Transmission Interconnection Handbook will not reflect this "until updated, no E
 | OTAY MESA SWITCHYARD        | SAN DIEGO    | SDGE      |                2 |            550 |                0 |                550 |               550 |                   250 |                 300 |                      0 |
 | RECTOR SUBSTATION           | TULARE       | SCE       |                2 |            550 |              350 |                200 |               200 |                     0 |                 200 |                      0 |
 | BEATTY                      | NYE          | GLW       |                1 |            500 |                0 |                500 |               500 |                   500 |                   0 |                      0 |
-| HOODOO WASH SWITCHYARD      | YUMA         | SDGE      |                2 |            500 |                0 |                500 |               500 |                     0 |                 300 |                      0 |
+| MOORPARK SUBSTATION         | VENTURA      | SCE       |                1 |            500 |              462 |                 38 |                 0 |                     0 |                   0 |                      1 |
 
 "Denied" is MW refused outright (0 %); "unalloc" is requested minus allocated, so it also carries the remainder left by
 partial allocations — quote that one for "what the developer did not get". A refusal is not one thing: CAISO allocates
@@ -75,7 +75,7 @@ Section 8.9.2.3 path. A 0 % in group D is the expected result for an uncontracte
 (`tpd25_denied_ppa_mw`) is a contracted project that did not get deliverability, and is the number to quote. Across the
 2025 file: group A: 5,574 MW requested, 3,656 denied; group B: 6,931 MW requested, 4,441 denied; group C: 570 MW requested, 470 denied; group D: 11,035 MW requested, 6,440 denied. These rows are joined through all three sheets
 of the public report, so a node's TPD history can include requests whose project has since withdrawn
-(5,955 MW requested / 649 MW allocated in the 2025 cycle across all nodes).
+(6,355 MW requested / 1,049 MW allocated in the 2025 cycle across all nodes).
 Allocation is CAISO's decision under Appendix DD; the file states no reason and neither does this table.
 
 ## Storage churn, 2022–2026 to date (nodes with >300 MW storage surviving and >300 MW storage withdrawn)
@@ -84,6 +84,7 @@ Allocation is CAISO's decision under Appendix DD; the file states no reason and 
 |:---------------------------|:---------------|:----------|----------------------:|-----------------------:|-----------------------:|----------------:|
 | ETIWANDA SUBSTATION        | SAN BERNARDINO | SCE       |                   412 |                    100 |                   1850 |            3.61 |
 | CIELO AZUL SUBSTATION      | LA PAZ         | DCRT      |                  1350 |                      0 |                   4000 |            2.96 |
+| VACA-DIXON                 | SOLANO         | PGAE      |                   400 |                      0 |                   1100 |            2.75 |
 | BEATTY                     | NYE            | GLW       |                   500 |                      0 |                   1350 |            2.7  |
 | MIRA LOMA SUBSTATION       | SAN BERNARDINO | SCE       |                   660 |                      0 |                   1699 |            2.57 |
 | LUGO                       | SAN BERNARDINO | SCE       |                  2298 |                      0 |                   4953 |            2.16 |
@@ -91,7 +92,6 @@ Allocation is CAISO's decision under Appendix DD; the file states no reason and 
 | RECTOR SUBSTATION          | TULARE         | SCE       |                   350 |                      0 |                    650 |            1.86 |
 | SPRINGVILLE SUBSTATION     | TULARE         | SCE       |                   345 |                      0 |                    630 |            1.83 |
 | IMPERIAL VALLEY SUBSTATION | IMPERIAL       | SDGE      |                   975 |                    550 |                   2385 |            1.56 |
-| LOS ESTEROS                | SANTA CLARA    | PGAE      |                   506 |                      0 |                    750 |            1.48 |
 
 Example of why the window matters — Whirlwind (Kern, SCE): all-time churn 1.06 looks like a graveyard; storage churn since 2022 is 0.07, with 2,168 MW operating and 4,525 MW in pipeline. The old number describes 2008-era wind projects, not today's batteries.
 
@@ -138,17 +138,16 @@ The report names only the substations that *delineate* each area ("X is out, Y i
 
 Heavily queued nodes the report names as OUTSIDE an area boundary — bulk stations with no local RA value from that area:
 
-| poi_base             | county         | utility   | lcr_status                    |   pipeline_mw |   operating_mw | lcr_note                                                                                                                                                                                                                                                                                                         |
-|:---------------------|:---------------|:----------|:------------------------------|--------------:|---------------:|:-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| VINCENT SUBSTATION   | LOS ANGELES    | SCE       | outside Big Creek/Ventura     |          5220 |            199 | Vincent is out of Big Creek/Ventura and out of the LA Basin: a bulk station outside every local area named in the report                                                                                                                                                                                         |
-| RED BLUFF SUBSTATION | RIVERSIDE      | SCE       | outside LA Basin              |          3592 |           1620 | Red Bluff is out of the LA Basin (Devers is in)                                                                                                                                                                                                                                                                  |
-| GATES SUBSTATION     | FRESNO         | PGAE      | outside Greater Fresno        |          3121 |            820 | Gates 230 kV (and the 500 kV yard) is out of Greater Fresno; only the Gates 70 kV bus is in                                                                                                                                                                                                                      |
-| TESLA                | ALAMEDA        | PGAE      | outside Greater Bay Area      |          2680 |            436 | Tesla is out of the Greater Bay Area and out of the Stockton (Tesla-Bellota) sub-area: a bulk station outside every local area named in the report                                                                                                                                                               |
-| LUGO                 | SAN BERNARDINO | SCE       | outside LA Basin              |          2298 |              0 | Lugo is out of the LA Basin (Mira Loma and Rancho Vista are in): a bulk 500 kV station outside every local area named in the report                                                                                                                                                                              |
-| LOS BANOS            | MERCED         | PGAE      | outside Greater Fresno        |          2230 |              0 | Los Banos 230 kV and 500 kV are out of Greater Fresno and out of the Greater Bay Area; only the 70 kV bus is in Greater Fresno. Most queue POIs at this node are 230/500 kV (a minority are 70 kV and are inside)                                                                                                |
-| MIDWAY SUBSTATION    | KERN           | PGAE      | outside Kern                  |          1385 |              0 | Report p.100 lists Midway as delineating the Kern-PP SUB-AREA. Midway 230 kV and 500 kV. The report defines no Kern area boundary list                                                                                                                                                                           |
-| BELLOTA              | SAN JOAQUIN    | PGAE      | outside Stockton              |           906 |              0 | Report p.55: Bellota 230 kV is out, Bellota 115 kV is in; p.44: Bellota is out of Sierra. The only ACTIVE queue POI here is 230 kV (Belterra Energy Storage, 500 MW); the 115 kV POIs are all withdrawn. Encoded out on the high side, matching the Gates and Los Banos treatment. Corrected 2026-09-16 (was in) |
-| VACA-DIXON           | SOLANO         | PGAE      | outside North Coast/North Bay |           800 |              0 |                                                                                                                                                                                                                                                                                                                  |
+| poi_base             | county         | utility   | lcr_status                |   pipeline_mw |   operating_mw | lcr_note                                                                                                                                                                                                                                                                                                         |
+|:---------------------|:---------------|:----------|:--------------------------|--------------:|---------------:|:-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| VINCENT SUBSTATION   | LOS ANGELES    | SCE       | outside Big Creek/Ventura |          5220 |            199 | Vincent is out of Big Creek/Ventura and out of the LA Basin: a bulk station outside every local area named in the report                                                                                                                                                                                         |
+| RED BLUFF SUBSTATION | RIVERSIDE      | SCE       | outside LA Basin          |          3592 |           1620 | Red Bluff is out of the LA Basin (Devers is in)                                                                                                                                                                                                                                                                  |
+| GATES SUBSTATION     | FRESNO         | PGAE      | outside Greater Fresno    |          3121 |            820 | Gates 230 kV (and the 500 kV yard) is out of Greater Fresno; only the Gates 70 kV bus is in                                                                                                                                                                                                                      |
+| TESLA                | ALAMEDA        | PGAE      | outside Greater Bay Area  |          2680 |            436 | Tesla is out of the Greater Bay Area and out of the Stockton (Tesla-Bellota) sub-area: a bulk station outside every local area named in the report                                                                                                                                                               |
+| LUGO                 | SAN BERNARDINO | SCE       | outside LA Basin          |          2298 |              0 | Lugo is out of the LA Basin (Mira Loma and Rancho Vista are in): a bulk 500 kV station outside every local area named in the report                                                                                                                                                                              |
+| LOS BANOS            | MERCED         | PGAE      | outside Greater Fresno    |          2230 |              0 | Los Banos 230 kV and 500 kV are out of Greater Fresno and out of the Greater Bay Area; only the 70 kV bus is in Greater Fresno. Most queue POIs at this node are 230/500 kV (a minority are 70 kV and are inside)                                                                                                |
+| MIDWAY SUBSTATION    | KERN           | PGAE      | outside Kern              |          1385 |              0 | Report p.100 lists Midway as delineating the Kern-PP SUB-AREA. Midway 230 kV and 500 kV. The report defines no Kern area boundary list                                                                                                                                                                           |
+| BELLOTA              | SAN JOAQUIN    | PGAE      | outside Stockton          |           906 |              0 | Report p.55: Bellota 230 kV is out, Bellota 115 kV is in; p.44: Bellota is out of Sierra. The only ACTIVE queue POI here is 230 kV (Belterra Energy Storage, 500 MW); the 115 kV POIs are all withdrawn. Encoded out on the high side, matching the Gates and Los Banos treatment. Corrected 2026-09-16 (was in) |
 
 ## Cluster 15 nodes with little recent wreckage (<300 MW withdrawn since 2022)
 
