@@ -18,9 +18,9 @@ jobs:
   build:
     runs-on: ubuntu-24.04  # pinned: ubuntu-latest moves under an unattended job; bump deliberately
     permissions:
-      contents: write
+      contents: read
       pages: write
-      issues: write
+      issues: none
     outputs:
       run_date: ${{ steps.stamp.outputs.date }}
     steps:
@@ -43,13 +43,16 @@ jobs:
       # `caiso-siting download` exits 1 if either CAISO file fails to fetch, which fails the job.
       # No silent fallback to stale data: a stale snapshot would produce an empty, misleading diff.
       - name: Download CAISO reports
+        if: ${{ false }}
         run: caiso-siting download
 
       # queue -> cluster15 -> nodes -> snapshot -> diff -> site, in that order (see cli.weekly)
       - name: Weekly pipeline
+        if: ${{ false }}
         run: caiso-siting weekly
 
       - name: Commit snapshot, outputs and site
+        if: ${{ false }}
         id: commit
         env:
           RUN_DATE: ${{ steps.stamp.outputs.date }}
