@@ -1,32 +1,30 @@
-# CAISO queue diff — 2026-12-22 → 2026-12-28
+# CAISO queue diff — 2026-12-28 → 2026-12-30
 
-| | 2026-12-22 | 2026-12-28 | Δ |
+| | 2026-12-28 | 2026-12-30 | Δ |
 |---|---:|---:|---:|
-| Active projects | 343 | 342 | -1 |
-| Active MW | 102,049 | 101,649 | -400 |
-| Active storage MW | 84,096 | 83,696 | -400 |
+| Active projects | 342 | 342 | +0 |
+| Active MW | 101,649 | 101,649 | +0 |
+| Active storage MW | 83,696 | 83,696 | +0 |
 | Cluster 15 active projects | 87 | 87 | +0 |
 | Cluster 15 active MW | 28,699 | 28,699 | +0 |
-| Withdrawn projects (cumulative) | 1,852 | 1,853 | +1 |
+| Withdrawn projects (cumulative) | 1,853 | 1,853 | +0 |
 
-## Changes (2)
+## Changes (1)
 
-| change       |   n |
-|:-------------|----:|
-| WITHDRAWN    |   1 |
-| DELIV_CHANGE |   1 |
+| change   |   n |
+|:---------|----:|
+| COD_SLIP |   1 |
 
 ## By node (withdrawals, resizes, COD slips, new requests)
 
-| poi        | change    |   count |   sum |
-|:-----------|:----------|--------:|------:|
-| VACA-DIXON | WITHDRAWN |       1 |   400 |
+| poi   | change   |   count |   sum |
+|:------|:---------|--------:|------:|
+| GATES | COD_SLIP |       1 |   300 |
 
 ## Every change
 
-| change       | project   | poi        | county   |   mw | detail                  |
-|:-------------|:----------|:-----------|:---------|-----:|:------------------------|
-| DELIV_CHANGE | CORBY 2   | VACA-DIXON | SOLANO   |  400 | tpd_group: GROUP D -> — |
-| WITHDRAWN    | CORBY 2   | VACA-DIXON | SOLANO   |  400 | ACTIVE -> WITHDRAWN     |
+| change   | project       | poi   | county   |   mw | detail                            |
+|:---------|:--------------|:------|:---------|-----:|:----------------------------------|
+| COD_SLIP | KEY STORAGE 1 | GATES | FRESNO   |  300 | 2026-10-01 -> 2027-04-09 (+190 d) |
 
 _Every line above is the difference between two CAISO rows. No reason is stated because CAISO states none._
