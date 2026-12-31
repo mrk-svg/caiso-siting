@@ -48,9 +48,9 @@ WDAT_CAP = 50
 # FCDS columns that docstring omits, defined from the code that computes them).
 METRIC_DEFS = [
     ("legacy_active_mw", "active MW in the public report (C14 and earlier)"),
-    ("c15_active_mw", "active MW in the Cluster 15 report"),
+    ("c15_active_mw", "active Cluster 15 MW in the Cluster 15+ report"),
     ("operating_mw", "completed MW in the public report"),
-    ("pipeline_storage_mw", "storage MW inside legacy_active_mw + c15_active_mw"),
+    ("pipeline_storage_mw", "storage MW inside legacy_active_mw + c15_active_mw + c16_active_mw"),
     ("operating_storage_mw", "storage MW inside operating_mw (completed, public report)"),
     ("wd_recent_mw", f"withdrawn in the last {RECENT_YEARS} years (both reports)"),
     ("wd_recent_storage_mw", "storage MW of those rows — each project's storage components capped at its "
@@ -422,9 +422,9 @@ def headline(projects: pd.DataFrame) -> list[tuple[str, str]]:
     return [
         (f"{len(la):,}", "legacy active projects (C14 and earlier)"),
         (f"{la.net_mw.sum():,.0f} MW", "legacy active MW"),
-        (f"{len(ca):,}", "Cluster 15 active projects"),
-        (f"{ca.net_mw.sum():,.0f} MW", "Cluster 15 active MW"),
-        (f"{len(cw):,} / {cw.net_mw.sum():,.0f} MW", "Cluster 15 withdrawn since intake"),
+        (f"{len(ca):,}", "Cluster 15+ active projects"),
+        (f"{ca.net_mw.sum():,.0f} MW", "Cluster 15+ active MW"),
+        (f"{len(cw):,} / {cw.net_mw.sum():,.0f} MW", "Cluster 15+ withdrawn since intake"),
     ]
 
 
@@ -449,13 +449,13 @@ def index_page(nodes: pd.DataFrame, projects: pd.DataFrame, slugs: dict[str, str
         .sort_values("wdat_active_mw", ascending=False).head(10)
     group_legend = "; ".join(f"{g} = {esc(d)}" for g, d in GROUPS.items())
     body = f"""<h1>CAISO interconnection nodes</h1>
-<p class="sub">Public Queue Report + Cluster 15 report, unified per point of interconnection, joined to official
+<p class="sub">Public Queue Report + Cluster 15+ report, unified per point of interconnection, joined to official
 Cluster 16 POI statements. CAISO report run date {esc(prov['run_date'])}. Every number traces to a CAISO row.</p>
 <div class="tiles">{tiles}</div>
 <p><a href="map.html">Map</a> (size = pipeline MW, fill = storage churn) ·
 <a href="diff.html">Weekly diff</a> · <a href="note.html">Node Watch note</a> ·
 <a href="survival.html">Survival by cluster</a> · {n_pages} node pages.</p>
-<h2>Top 40 nodes by pipeline MW (legacy active + Cluster 15 active)</h2>
+<h2>Top 40 nodes by pipeline MW (legacy active + Cluster 15 active + Cluster 16 active)</h2>
 <p class="sub">storage_churn = storage MW withdrawn in the last {RECENT_YEARS} years ÷ (active + operating storage MW).
 c15_survival = C15 active ÷ (C15 active + C15 withdrawn). lcr_status = CAISO Local Capacity Area (Resource Adequacy
 geography) as the 2027 Local Capacity Technical Report's boundary lists state it — "in" or "outside" a named area;
@@ -532,8 +532,8 @@ def node_page(r: pd.Series, projects: pd.DataFrame, prov: dict, wdat: pd.DataFra
     g = lambda k, d=0: r.get(k, d) if not (isinstance(r.get(k, d), float) and pd.isna(r.get(k, d))) else d
     title = r.poi_base or r.node_key
     active = projects[projects.sheet_status == "ACTIVE"] if len(projects) else projects
-    ahead_mw = float(g("legacy_active_mw")) + float(g("c15_active_mw"))
-    ahead_n = int(g("legacy_active_projects")) + int(g("c15_active_projects"))
+    ahead_mw = float(g("legacy_active_mw")) + float(g("c15_active_mw")) + float(g("c16_active_mw"))
+    ahead_n = int(g("legacy_active_projects")) + int(g("c15_active_projects")) + int(g("c16_active_projects"))
 
     # --- 1. can you get in
     status = str(g("c16_poi_status", "") or "")
@@ -550,7 +550,7 @@ def node_page(r: pd.Series, projects: pd.DataFrame, prov: dict, wdat: pd.DataFra
 
     # --- 2. who is ahead
     q2 = '<div class="facts">' + "".join([
-        fact("queued ahead of a new request (legacy + C15)", mw(ahead_mw), ahead_n),
+        fact("queued ahead of a new request (legacy + C15 + C16)", mw(ahead_mw), ahead_n),
         fact("with an executed interconnection agreement", mw(g("committed_mw")), int(g("committed_projects")),
              note="public report; C15 has no IA yet"),
         fact("operating at this node", mw(g("operating_mw")), int(g("operating_projects"))),
@@ -830,7 +830,7 @@ NOT_PUBLIC = [
     ("Network upgrade cost per project", "Phase I / Phase II cluster study reports, served through CAISO's RIMS login."),
     ("Per-constraint transmission headroom", "the same study reports; CAISO's zonal transmission-capability table is the "
                                              "public proxy used for cluster scoring."),
-    ("Interconnection customer identity", "not in the Public Queue Report or the Cluster 15 report; project names only."),
+    ("Interconnection customer identity", "not in the Public Queue Report or the Cluster 15+ report; project names only."),
     ("Interconnection financial security posted", "computed per project from non-public study costs; no public $/MW rate "
                                                   "reconstructs it."),
     ("Why a project withdrew", "the files carry no reason beyond the withdrawal date."),
