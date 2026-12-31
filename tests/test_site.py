@@ -36,12 +36,14 @@ PROJECTS = pd.DataFrame([
 ])
 
 def test_dry_lake_pilot_is_scoped_to_record_and_coordinates():
-    good = dict(node_key="DRY LAKE", poi_base="DRY LAKE SW STA", utility="PGAE", utility_unambiguous=1, geo_method="override", lat=35.753928, lon=-119.744631)
+    good = dict(node_key="DRY LAKE", poi_base="DRY LAKE SW STA", utility="PGAE", utility_unambiguous=1,
+                geo_method="override", lat=35.753928, lon=-119.744631)
     html = site.node_page(node(**good), PROJECTS, PROV)
     assert "Single-source proposed location" in html
     assert "not a second source" in html
     assert "pg-e-information-on-poi-availability-for-cluster-16" in html
-    for change in (dict(utility="SCE"), dict(utility_unambiguous=0), dict(poi_base="OTHER"), dict(lat=35.8), dict(geo_method="fuzzy"), dict(lon=None)):
+    for change in (dict(utility="SCE"), dict(utility_unambiguous=0), dict(poi_base="OTHER"),
+                   dict(lat=35.8), dict(geo_method="fuzzy"), dict(lon=None)):
         assert "Dry Lake pilot review" not in site.node_page(node(**(good | change)), PROJECTS, PROV)
 
 
