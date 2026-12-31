@@ -175,3 +175,14 @@ def test_node_ahead_includes_c16():
     assert site.fact(label, site.mw(300), 1) in site.node_page(node(), PROJECTS, PROV)
 
 
+def test_headline_labels_c15_plus_totals():
+    projects = pd.DataFrame()
+    projects["report"] = ["PUBLIC", "C15", "C15", "C15"]
+    projects["sheet_status"] = ["ACTIVE", "ACTIVE", "ACTIVE", "WITHDRAWN"]
+    projects["cluster"] = ["14", "15", "16", "16"]
+    projects["net_mw"] = [10, 100, 200, 50]
+    result = site.headline(projects)
+    assert ("2", "Cluster 15+ active projects") in result
+    assert ("300 MW", "Cluster 15+ active MW") in result
+    assert ("1 / 50 MW", "Cluster 15+ withdrawn since intake") in result
+    
