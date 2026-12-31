@@ -688,6 +688,7 @@ def test_map_escapes_hostile_source_text(tmp_path, monkeypatch):
     )])
     nodes.write_map(df)
     html = (tmp_path / "nodes_map.html").read_text()
+    assert html.count("https://www.openstreetmap.org/copyright") == 2
     assert "</script><script>alert(2)" not in html          # JSON payload cannot close the script block
     # every "<" in the embedded JSON is \u003c now, so no source string can open OR close a tag
     assert "\\u003cscript>" in html or "\\u003c/script>" in html

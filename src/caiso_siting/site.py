@@ -200,7 +200,7 @@ $body
 <footer>
 <p>Sources: CAISO Public Queue Report and Cluster 15 Interconnection Requests report (CAISO report run date $run_date);
 CAISO 2024 and 2025 Transmission Plan Deliverability allocation cycle results;
-CAISO / PTO notices on Cluster 16 POI availability; substation positions &copy; OpenStreetMap contributors, ODbL;
+CAISO / PTO notices on Cluster 16 POI availability; substation positions &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors, ODbL</a>;
 PG&amp;E Wholesale Distribution Queue (WDAT); parcel and zoning layers from Kings County and Kern County GIS.</p>
 <p>All MW are net-to-grid as filed. Cluster 15 deliverability is requested, not allocated.
 Nothing here is load-side.</p>
@@ -764,6 +764,34 @@ def node_page(r: pd.Series, projects: pd.DataFrame, prov: dict, wdat: pd.DataFra
 </dl>
 <p class="sub">Geocode match scores are heuristics, not probabilities or surveyed accuracy.
 Verify even exact matches independently.</p>"""
+    pilot = (
+        (
+            '<h3>Dry Lake pilot review</h3><p><b>Single-source proposed location; independent corroboration '
+            'pending.</b> The California ISO 15 Jan 2026 notice identifies a proposed Dry Lake 500 kV switching '
+            'station at 35.753928, -119.744631 and calls it a viable Cluster 16 POI option. The override repeats '
+            'that same notice; it is not a second source. The Cluster 15 queue name, PG&amp;E utility and 500 kV '
+            'designation are consistent with the notice, but do not independently verify the coordinates. Nearby '
+            'EIA-860 plants are proximity matches, not evidence of interconnection or station identity. This is '
+            'not proof of an operating station, current eligibility or available capacity. Verify with current '
+            'CAISO/PG&amp;E records before relying on it.</p><p>Source: <a '
+            "href='https://www.caiso.com/notices/pg-e-information-on-poi-availability-for-cluster-16'>California "
+            'ISO, PG&amp;E Information on POI Availability for Cluster 16 (15 Jan 2026)</a>; reviewed 31 Dec '
+            "2026. <a href='https://www.caiso.com/privacy-terms-of-use#terms-of-use'>CAISO terms of use</a>.</p>"
+        )
+        if (
+            str(r.get("node_key", "")).upper() == "DRY LAKE"
+            and str(r.get("utility", "")).upper() == "PGAE"
+            and str(r.get("poi_base", "")).upper() == "DRY LAKE SW STA"
+            and g("utility_unambiguous", 0) == 1
+            and method == "override"
+            and has_pos
+            and pd.notna(pd.to_numeric(lat, errors="coerce"))
+            and pd.notna(pd.to_numeric(lon, errors="coerce"))
+            and abs(float(lat) - 35.753928) < 0.000001
+            and abs(float(lon) + 119.744631) < 0.000001
+        )
+        else ""
+    )
     body = f"""<h1>{esc(title)}</h1>
 <p class="sub">{esc(r.county) or 'county unknown'}{(' (' + esc(g('state')) + ')') if g('state', '') else ''} ·
 {esc(r.utility) or 'utility unknown'} · node key <code>{esc(r.node_key)}</code> · CAISO run date {esc(prov['run_date'])}</p>
@@ -788,6 +816,7 @@ ia_status exists only in the public report. Cluster 15 deliverability is request
 <h2>Geocode provenance</h2>
 {warn}
 {geo}
+{pilot}
 <h2>All metrics</h2>
 <div class="tbl"><table><thead><tr><th>metric</th><th class="num">value</th><th class="wrap">definition</th></tr></thead>
 <tbody>{"".join(f'<tr><td><code>{m}</code></td><td class="num">{fmt(m, r.get(m))}</td><td class="wrap">{esc(d)}</td></tr>' for m, d in METRIC_DEFS)}</tbody></table></div>

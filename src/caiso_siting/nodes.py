@@ -559,12 +559,12 @@ def write_map(nodes: pd.DataFrame) -> None:
 </head><body><div id="m"></div>
 <div id="rl"><b>{reliance}</b> Most positions here are approximate or missing &mdash; see
 <a href="https://github.com/mrk-svg/caiso-siting/blob/master/KNOWN_ISSUES.md">KNOWN_ISSUES.md</a>.
-&copy; OpenStreetMap contributors, ODbL.</div>
+&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors, ODbL</a>.</div>
 <script>
 const pts={pts_json};
 const esc=v=>v==null?'':String(v).replace(/[&<>"']/g,c=>({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}}[c]));
 const m=L.map('m').setView([36.3,-119.3],6);
-L.tileLayer('https://tile.openstreetmap.org/{{z}}/{{x}}/{{y}}.png',{{attribution:'&copy; OpenStreetMap contributors, ODbL &middot; data: CAISO public queue + Cluster 15 reports + CAISO POI notices'}}).addTo(m);
+L.tileLayer('https://tile.openstreetmap.org/{{z}}/{{x}}/{{y}}.png',{{attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors, ODbL</a> &middot; data: CAISO public queue + Cluster 15 reports + CAISO POI notices'}}).addTo(m);
 const col=c=> c==null?'#9a9a9a': c<0.25?'#2a9d8f': c<1?'#e9c46a':'#e63946';
 for(const p of pts){{
   const mw=p.legacy+p.c15; const r=Math.max(4,Math.sqrt(mw)/2.2);

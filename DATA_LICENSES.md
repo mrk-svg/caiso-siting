@@ -50,3 +50,12 @@ all, so the prohibited pairing cannot be assembled from these outputs.
 The same reasoning governs EIA-860 owner names: owners that classify as organisations are named,
 owners that classify as individuals are counted and never named, and the classifier deliberately
 errs toward not naming.
+## CAISO public-web material: Dry Lake pilot
+
+Reviewed 2026-12-31: the [CAISO Terms of Use](https://www.caiso.com/privacy-terms-of-use#terms-of-use) say that the described public-service materials generated, compiled or assembled from freely available materials may be used if all copyright, trademark and other proprietary notices remain intact and California ISO is credited. Third-party rights apply separately. This is not a blanket licence for every dataset, API or secured resource; check current terms and source-specific rights before reuse.
+
+The pilot cites [California ISO, PG&E Information on POI Availability for Cluster 16](https://www.caiso.com/notices/pg-e-information-on-poi-availability-for-cluster-16), 2026-01-15, reviewed 2026-12-31. Retain applicable notices when reusing source material. The node page links the notice and terms and identifies the proposed and historical nature of the claim; it does not represent this notice as independent confirmation of the override derived from it.
+
+## OpenStreetMap attribution review (2026-12-31)
+
+The map and site footer link the visible OpenStreetMap contributor credit to https://www.openstreetmap.org/copyright. See the OSMF attribution guidelines: https://osmfoundation.org/wiki/Licence/Attribution_Guidelines. This link alone does not establish compliance for every output. The project output designation does not grant rights to third-party data; source-specific terms still apply. CAISO API applicability and the specific Kings and Kern layer terms remain to be checked.
