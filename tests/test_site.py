@@ -163,3 +163,15 @@ def test_one_hour_storage_is_not_stated_as_fact():
                                eia_storage_1h_mw=147.0), PROJECTS, PROV)
     assert "duration not established" in html
     assert "147 MW / 147 MWh storage" not in html
+
+
+def test_node_ahead_includes_c16():
+    label = "queued ahead of a new request (legacy + C15 + C16)"
+    r = node(c15_active_mw=200, c15_active_projects=2)
+    r["c16_active_mw"] = 100
+    r["c16_active_projects"] = 3
+    html = site.node_page(r, PROJECTS, PROV)
+    assert site.fact(label, site.mw(600), 6) in html
+    assert site.fact(label, site.mw(300), 1) in site.node_page(node(), PROJECTS, PROV)
+
+
