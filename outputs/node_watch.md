@@ -1,4 +1,4 @@
-# CAISO Node Watch — draft 2026-12-31
+# CAISO Node Watch — draft 2026-12-30
 
 Sources: CAISO Public Queue Report (run date 2026-12-30), CAISO Cluster 15 report (posted 2026-07-16),
 CAISO notice "PG&E information on POI availability for Cluster 16" (2026-01-15), OpenStreetMap substations (ODbL).
@@ -20,13 +20,8 @@ All MW are net-to-grid as filed. No figure below states a *cause*; the CAISO fil
 
 ## Official Cluster 16 POI statements (the layer no spreadsheet tool has)
 
-| poi_base           | utility   | c16_poi_status   | c16_poi_note                                                                        |   legacy_active_mw |   c15_active_mw |
-|:-------------------|:----------|:-----------------|:------------------------------------------------------------------------------------|-------------------:|----------------:|
-| DRY LAKE SW STA    | PGAE      | AVAILABLE        | New 500 kV switching station; stated as a viable POI option for C16 [2026-01-15]    |                  0 |            2950 |
-| HARLAN SW STA      | PGAE      | AVAILABLE        | New 500 kV switching station designed with future expansion capability [2026-01-15] |                  0 |            1450 |
-| BITTERWATER SW STA | PGAE      | AVAILABLE        | New 230 kV switching station designed with future expansion capability [2026-01-15] |                  0 |             300 |
-| TESLA              | PGAE      | CONDITIONAL      | Conceptual layout modification enables new 230 kV terminals [2026-01-15]            |               1280 |            1000 |
-| GATES SUBSTATION   | PGAE      | RELIEVED         | 500 kV removed from Table G2-A space limitation per revised plan [2026-01-15]       |               2521 |               0 |
+| poi_base   | utility   | c16_poi_status   | c16_poi_note   | legacy_active_mw   | c15_active_mw   |
+|------------|-----------|------------------|----------------|--------------------|-----------------|
 
 The same notice says PG&E stations exceeding 63 kA short-circuit duty are restricted but does not name them, and that the
 Transmission Interconnection Handbook will not reflect this "until updated, no ETA". Read the notice, not the handbook.
@@ -62,11 +57,11 @@ Transmission Interconnection Handbook will not reflect this "until updated, no E
 | TROUT CANYON SUBSTATION     | CLARK        | GLW       |                2 |            625 |                0 |                625 |               625 |                   625 |                   0 |                      1 |
 | WHEELER RIDGE               | KERN         | PGAE      |                1 |            600 |                0 |                600 |               600 |                   555 |                  45 |                      0 |
 | RIO HONDO SUBSTATION        | LOS ANGELES  | SCE       |                2 |            600 |              600 |                  0 |                 0 |                     0 |                   0 |                      3 |
-| CONTRA COSTA SUBSTATION     | CONTRA COSTA | PGAE      |                2 |            550 |              449 |                101 |                 0 |                     0 |                   0 |                      0 |
 | OTAY MESA SWITCHYARD        | SAN DIEGO    | SDGE      |                2 |            550 |                0 |                550 |               550 |                   250 |                 300 |                      0 |
+| CONTRA COSTA SUBSTATION     | CONTRA COSTA | PGAE      |                2 |            550 |              449 |                101 |                 0 |                     0 |                   0 |                      0 |
 | RECTOR SUBSTATION           | TULARE       | SCE       |                2 |            550 |              350 |                200 |               200 |                     0 |                 200 |                      0 |
 | BEATTY                      | NYE          | GLW       |                1 |            500 |                0 |                500 |               500 |                   500 |                   0 |                      0 |
-| MOORPARK SUBSTATION         | VENTURA      | SCE       |                1 |            500 |              462 |                 38 |                 0 |                     0 |                   0 |                      1 |
+| VACA-DIXON                  | SOLANO       | PGAE      |                2 |            500 |              500 |                  0 |                 0 |                     0 |                   0 |                      0 |
 
 "Denied" is MW refused outright (0 %); "unalloc" is requested minus allocated, so it also carries the remainder left by
 partial allocations — quote that one for "what the developer did not get". A refusal is not one thing: CAISO allocates
@@ -153,25 +148,25 @@ Heavily queued nodes the report names as OUTSIDE an area boundary — bulk stati
 
 | poi_base                                     | county         | utility   |   c15_active_mw |   c15_fcds_req_mw |   wd_recent_mw |   legacy_active_mw | c16_poi_status   |
 |:---------------------------------------------|:---------------|:----------|----------------:|------------------:|---------------:|-------------------:|:-----------------|
-| DRY LAKE SW STA                              | KINGS          | PGAE      |            2950 |              2050 |              0 |                  0 | AVAILABLE        |
+| DRY LAKE SW STA                              | KINGS          | PGAE      |            2950 |              2050 |              0 |                  0 |                  |
 | LOS BANOS-GATES #3 (PGAE PORTION ONLY)       | FRESNO         |           |             800 |               800 |              0 |                  0 |                  |
 | HASSAYAMPA                                   | MARICOPA       | SDGE      |             700 |                 0 |              0 |                  0 |                  |
 | LUGO-PISGAH                                  | SAN BERNARDINO | SCE       |             700 |                 0 |            150 |                  0 |                  |
 | CALCITE SUBSTATION                           | SAN BERNARDINO | SCE       |             638 |                 0 |            200 |                255 |                  |
 | MAGUNDEN-PASTORIA                            | KERN           | SCE       |             600 |                 0 |              0 |                  0 |                  |
-| NORTH GILA - HOODOO WASH (SDGE PORTION ONLY) | YUMA           | SDGE      |             500 |                 0 |              0 |                  0 |                  |
 | QUINTO SW STA                                | MERCED         | PGAE      |             500 |               500 |            100 |                150 |                  |
+| NORTH GILA - HOODOO WASH (SDGE PORTION ONLY) | YUMA           | SDGE      |             500 |                 0 |              0 |                  0 |                  |
 
 ## Cluster 15 survival by node (lowest first; >500 MW requested)
 
 | poi_base                       | county         | utility   |   c15_active_mw |   c15_withdrawn_mw |   c15_survival |
 |:-------------------------------|:---------------|:----------|----------------:|-------------------:|---------------:|
-| TROUT CANYON SUBSTATION        | CLARK          | GLW       |               0 |               1500 |           0    |
-| BEATTY                         | NYE            | GLW       |               0 |               1350 |           0    |
-| MOHAVE SUBSTATION              | CLARK          | SCE       |               0 |               1050 |           0    |
-| SLOAN CANYON SWITCHING STATION | CLARK          | GLW       |               0 |                550 |           0    |
 | MIDWAY - VINCENT               | KERN           | SCE       |               0 |               1150 |           0    |
 | VIEJO                          | ORANGE         | SCE       |               0 |               1000 |           0    |
+| MOHAVE SUBSTATION              | CLARK          | SCE       |               0 |               1050 |           0    |
+| SLOAN CANYON SWITCHING STATION | CLARK          | GLW       |               0 |                550 |           0    |
+| TROUT CANYON SUBSTATION        | CLARK          | GLW       |               0 |               1500 |           0    |
+| BEATTY                         | NYE            | GLW       |               0 |               1350 |           0    |
 | LOS BANOS                      | MERCED         | PGAE      |             400 |               1995 |           0.17 |
 | LUGO                           | SAN BERNARDINO | SCE       |            1798 |               4453 |           0.29 |
 
@@ -205,8 +200,8 @@ Heavily queued nodes the report names as OUTSIDE an area boundary — bulk stati
 | HOODOO WASH SWITCHYARD                       | YUMA            |          1570 | county-centroid |        0.3  |
 | NORTH GILA - IMPERIAL VALLEY                 | IMPERIAL        |          1500 | line-midpoint   |        1    |
 | MIDWAY SUBSTATION                            | KERN            |          1385 | ambiguous       |        0.5  |
-| NORTH GILA - HOODOO WASH (SDGE PORTION ONLY) | YUMA            |          1350 | line-one-end    |        0.7  |
 | CIELO AZUL SUBSTATION                        | LA PAZ          |          1350 | none            |        0.53 |
+| NORTH GILA - HOODOO WASH (SDGE PORTION ONLY) | YUMA            |          1350 | line-one-end    |        0.7  |
 | MANNING-MIDWAY                               | FRESNO          |          1150 | line-one-end    |        0.7  |
 | COLORADO RIVER - PALO VERDE                  | LA PAZ          |          1000 | line-one-end    |        0.7  |
 | ARCO-MIDWAY                                  | KERN            |           930 | line-one-end    |        0.7  |
@@ -215,11 +210,11 @@ Heavily queued nodes the report names as OUTSIDE an area boundary — bulk stati
 | CALCITE SUBSTATION                           | SAN BERNARDINO  |           893 | county-centroid |        0.3  |
 | OTAY MESA SWITCHYARD                         | SAN DIEGO       |           870 | county-centroid |        0.3  |
 | LATHROP - BEATTY                             | NYE             |           750 | county-centroid |        0.3  |
-| LATHROP                                      | NYE             |           700 | county-centroid |        0.3  |
 | LUGO-PISGAH                                  | SAN BERNARDINO  |           700 | line-midpoint   |        1    |
+| LATHROP                                      | NYE             |           700 | county-centroid |        0.3  |
 | MIRA LOMA SUBSTATION                         | SAN BERNARDINO  |           660 | ambiguous       |        0.5  |
-| MAGUNDEN-PASTORIA                            | KERN            |           600 | line-midpoint   |        1    |
 | TEHACHAPI CONCEPTUAL SUBSTATION #1           | KERN            |           600 | county-centroid |        0.3  |
+| MAGUNDEN-PASTORIA                            | KERN            |           600 | line-midpoint   |        1    |
 | WALNUT SUBSTATION                            | LOS ANGELES     |           600 | disputed        |      nan    |
 |                                              | FRENSO/MERCED   |           585 | none            |        0    |
 | DIABLO-GATES                                 | SAN LUIS OBISPO |           570 | line-one-end    |        0.7  |

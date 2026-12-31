@@ -353,24 +353,24 @@ def test_fetch_prc_lmp_csv_uses_mocked_download(monkeypatch, csv_two_days):
 
 # ------------------------------------------------------------------- outputs + nodes.join_lmp
 
-def test_write_outputs_and_join_lmp(tmp_path, monkeypatch, capsys):
+def test_write_outputs_and_join_lmp(tmp_path, monkeypatch):
     m, s = oasis.write_outputs(daily_frame(), out_dir=tmp_path)
     assert (tmp_path / "lmp_tb4.csv").exists() and (tmp_path / "lmp_tb4_summary.csv").exists()
     assert {"source_file", "pipeline_run"} <= set(m.columns) and (s.source_file == oasis.SOURCE).all()
     monkeypatch.setattr(nodes, "OUT", tmp_path)
-    n = nodes.join_lmp(pd.DataFrame({"node_key": ["WINDHUB", "VINCENT", "GATES"]}))
-    assert list(n.columns) == ["node_key", *nodes.LMP_COLS]
+    mapping = s[["node_key", "pnode"]].assign(confirmed="yes", note="fixture source", utility="SCE")
+    monkeypatch.setattr(oasis, "load_mapping", lambda path: mapping)
+    n = nodes.join_lmp(pd.DataFrame({"node_key": ["WINDHUB", "VINCENT", "GATES"], "utility_unambiguous": [True] * 3, "utility": ["SCE"] * 3}), today="2026-03-01")
     by = n.set_index("node_key")
     assert by.loc["WINDHUB", "lmp_months"] == 2 and by.loc["WINDHUB", "lmp_tb4_12mo_p90"] == 80.0
     assert by.loc["VINCENT", "lmp_tb4_12mo_mean"] == 50.0
     assert by.loc["GATES", "lmp_months"] == 0 and np.isnan(by.loc["GATES", "lmp_tb4_12mo_mean"])
-    assert "2 nodes with day-ahead TB4" in capsys.readouterr().out
-
+    assert by.loc["WINDHUB", "lmp_mapping_note"] == "fixture source"
 
 def test_join_lmp_without_summary(tmp_path, monkeypatch):
     monkeypatch.setattr(nodes, "OUT", tmp_path)
     n = nodes.join_lmp(pd.DataFrame({"node_key": ["A", "B"]}))
-    assert list(n.columns) == ["node_key", *nodes.LMP_COLS]
+    assert set(n.columns) == {"node_key", *nodes.LMP_COLS, "lmp_last_month", "lmp_pnode", "lmp_mapping_note"}
     assert (n.lmp_months == 0).all() and n.lmp_tb4_12mo_mean.isna().all() and n.lmp_tb4_12mo_p90.isna().all()
 
 

@@ -186,3 +186,63 @@ def test_headline_labels_c15_plus_totals():
     assert ("300 MW", "Cluster 15+ active MW") in result
     assert ("1 / 50 MW", "Cluster 15+ withdrawn since intake") in result
     
+
+
+def test_node_page_labels_historical_notice_and_unknown():
+    historic = site.node_page(node(c16_poi_status="", c16_poi_note="Historical AVAILABLE: <old>"), PROJECTS, PROV)
+    assert "Historical notice, not current availability" in historic
+    assert "Historical AVAILABLE: &lt;old&gt;" in historic
+    assert "Official Cluster 16 POI statement" not in historic
+    unknown = site.node_page(node(c16_poi_status="", c16_poi_note=""), PROJECTS, PROV)
+    assert "No current matched Cluster 16 notice" in unknown
+    assert "Absence of a notice is not availability" in unknown
+
+def test_lmp_scenario_is_labeled_and_evidence_escaped():
+    html = site.node_page(node(lmp_tb4_12mo_mean=42.0, lmp_months=11,
+                               lmp_last_month="2026-11", lmp_pnode="<PN>",
+                               lmp_mapping_note="<source>"), PROJECTS, PROV)
+    assert "$61,320/year" in html
+    assert "11 months; last 2026-11" in html
+    assert "&lt;PN&gt;" in html and "&lt;source&gt;" in html
+    assert "<PN>" not in html and "<source>" not in html
+    assert "not a forecast" in html and "chronological constraints" in html
+    missing = site.node_page(node(), PROJECTS, PROV)
+    assert "Illustrative gross spread scenario" not in missing
+    assert "absence does not imply a zero spread" in missing
+
+def test_parcel_summary_match_is_fail_closed_and_labeled(tmp_path):
+    record = dict(node_key="DRY LAKE", utility_unambiguous=1, geo_method="override",
+                  lat=35.753928, lon=-119.744631)
+    content = "# Parcels within 5.0 km of dry_lake (35.75393, -119.74463)\n\n<script>bad</script>"
+    content += "\n- nearest parcel 4.44 km, median 4.87 km"
+    (tmp_path / "parcels_dry_lake_summary.md").write_text(content)
+    match = site.matched_parcel_summaries(pd.DataFrame([record]), tmp_path)
+    assert match == {"DRY LAKE": content}
+    for change in ({"lat": 35.8}, {"geo_method": "fuzzy"}, {"utility_unambiguous": 0}):
+        assert not site.matched_parcel_summaries(pd.DataFrame([record | change]), tmp_path)
+    assert not site.matched_parcel_summaries(pd.DataFrame([record, record]), tmp_path)
+    assert not site.matched_parcel_summaries(pd.DataFrame([{"node_key": "DRY LAKE"}]), tmp_path)
+    html = site.node_page(node(), PROJECTS, PROV, parcel_summary=content)
+    assert "Generation and source-data dates are unknown" in html
+    assert "not a current screening" in html
+    assert "intersecting a 5.0 km buffer around dry_lake" in html
+    assert "simple vertex average" in html
+    assert "minimum vertex-mean distance 4.44 km" in html
+    assert "median vertex-mean distance 4.87 km" in html
+    assert "<script>bad</script>" not in html and "&lt;script&gt;bad&lt;/script&gt;" in html
+    assert "missing screens do not mean no constraints" in html
+    modern = content.replace("# Parcels within 5.0 km of", "# Parcels intersecting a 5.0 km buffer around")
+    modern = (modern.replace("nearest parcel ", "minimum vertex-mean distance ")
+              .replace("median ", "median vertex-mean distance "))
+    (tmp_path / "parcels_dry_lake_summary.md").write_text(modern)
+    assert site.matched_parcel_summaries(pd.DataFrame([record]), tmp_path) == {"DRY LAKE": modern}
+    html2 = site.node_page(node(), PROJECTS, PROV, parcel_summary=modern)
+    assert "median vertex-mean distance 4.87 km" in html2
+    assert "median vertex-mean distance vertex-mean distance" not in html2
+    (tmp_path / "parcels_dry_lake_summary.md").write_text("# wrong header")
+    assert not site.matched_parcel_summaries(pd.DataFrame([record]), tmp_path)
+
+
+def test_geo_score_is_not_survey_accuracy():
+    html = site.node_page(node(), PROJECTS, PROV)
+    assert "not probabilities or surveyed accuracy" in html

@@ -22,9 +22,12 @@ from string import Template
 
 import pandas as pd
 
+from .compare import latest_node_changes
 from .config import OUT, RECENT_YEARS, SITE
+from .decision import comparison_body
 from .eia860 import EIA_JOIN_KM
 from .nodes import APPROX_METHODS, RECENT_FROM_YEAR
+from .regional import transmission_body
 from .tpd import GROUPS
 from .wdat import flag_ft_over_cap
 
@@ -485,6 +488,7 @@ The latest dated statement per POI wins.</p>
 {table(avail, ['poi_base', 'utility', 'county', 'c16_poi_status', 'c16_poi_note', 'legacy_active_mw', 'c15_active_mw'],
        links, wrap=('c16_poi_note',))}
 """
+    body = '<p><a href="compare.html">Compare &amp; watch</a> | <a href="transmission.html">Regional transmission</a></p>' + body
     return render("Home", body, "", prov)
 
 
@@ -525,8 +529,44 @@ def not_here_yet(what: str, where: str) -> str:
     return f'<div class="np soft"><b>Not on this site yet:</b> {esc(what)} — {esc(where)}</div>'
 
 
+def matched_parcel_summaries(nodes: pd.DataFrame, out: Path | None = None) -> dict[str, str]:
+    """Match archived summaries only by unique key and documented override coordinates."""
+    required = {"node_key", "utility_unambiguous", "geo_method", "lat", "lon"}
+    if not required.issubset(nodes.columns):
+        return {}
+    out = OUT if out is None else out
+    slugs = nodes["node_key"].fillna("").astype(str).str.lower().str.replace(" ", "_", regex=False)
+    unique = ~slugs.duplicated(keep=False)
+    results = {}
+    pattern = r"# Parcels (?:within|intersecting a) ([0-9.]+) km (?:of|buffer around) ([a-z0-9_]+) \((-?\d+\.\d{5}), (-?\d+\.\d{5})\)"
+    for (_, row), slug, one in zip(nodes.iterrows(), slugs, unique, strict=True):
+        if not one or not re.fullmatch(r"[a-z0-9_]+", slug):
+            continue
+        if row["utility_unambiguous"] != 1 or row["geo_method"] != "override":
+            continue
+        try:
+            lat, lon = float(row["lat"]), float(row["lon"])
+            if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+                continue
+            path = out / f"parcels_{slug}_summary.md"
+            if not path.is_file() or path.stat().st_size > 1_000_000:
+                continue
+            content = path.read_text(encoding="utf-8")
+            header = re.fullmatch(pattern, content.splitlines()[0])
+            if not header or header.group(2) != slug:
+                continue
+            radius, saved_lat, saved_lon = map(float, (header.group(1), header.group(3), header.group(4)))
+            if not (0 < radius <= 50 and abs(lat - saved_lat) <= 0.000006
+                    and abs(lon - saved_lon) <= 0.000006):
+                continue
+        except (OSError, ValueError, IndexError, UnicodeError):
+            continue
+        results[row["node_key"]] = content
+    return results
+
+
 def node_page(r: pd.Series, projects: pd.DataFrame, prov: dict, wdat: pd.DataFrame | None = None,
-              tpd_rows: pd.DataFrame | None = None) -> str:
+              tpd_rows: pd.DataFrame | None = None, parcel_summary: str | None = None) -> str:
     """One node, read top to bottom before filing: seven questions, each answered with the sourced figure, the
     count behind it, and a 'not public' line where the truth is that the answer is behind a login."""
     g = lambda k, d=0: r.get(k, d) if not (isinstance(r.get(k, d), float) and pd.isna(r.get(k, d))) else d
@@ -537,12 +577,16 @@ def node_page(r: pd.Series, projects: pd.DataFrame, prov: dict, wdat: pd.DataFra
 
     # --- 1. can you get in
     status = str(g("c16_poi_status", "") or "")
+    note = str(g("c16_poi_note", "") or "")
     if status:
-        q1 = (f'<div class="ok"><b>Official Cluster 16 POI statement: {esc(status)}</b> — '
-              f'{esc(g("c16_poi_note", ""))}</div>')
+        q1 = (f'<div class="ok"><b>Dated Cluster 16 notice: {esc(status)}</b> '
+              f'{esc(note)}<br>Not a guarantee of current eligibility.</div>')
+    elif note:
+        q1 = (f'<div class="soft"><b>Historical notice, not current availability</b> '
+              f'{esc(note)}</div>')
     else:
-        q1 = ('<p class="sub">No official Cluster 16 availability statement names this POI. Absence of a statement '
-              'is not availability.</p>')
+        q1 = ('<p class="sub">No current matched Cluster 16 notice is available for this POI. '
+              'Absence of a notice is not availability.</p>')
     q1 += not_public("per-constraint transmission headroom at this POI",
                      "CAISO's cluster study reports (RIMS login).")
     q1 += not_here_yet("the zonal transmission-capability table CAISO publishes for cluster scoring",
@@ -635,18 +679,42 @@ def node_page(r: pd.Series, projects: pd.DataFrame, prov: dict, wdat: pd.DataFra
               'not encoded, which is not the same as outside every area.</p>')
     lmp = g("lmp_tb4_12mo_mean", float("nan"))
     if isinstance(lmp, (int, float)) and not pd.isna(lmp):
-        q5 += '<div class="facts">' + fact("day-ahead TB4 spread, 12-month mean ($/MWh)", f"{float(lmp):,.1f}",
-                                           note=f"{int(g('lmp_months', 0))} months") + "</div>"
+        months = int(g("lmp_months", 0))
+        q5 += '<div class="facts">' + fact(
+            "day-ahead TB4 spread, sample mean ($/MWh)", f"{float(lmp):,.1f}",
+            note=f"{months} months; last {g('lmp_last_month', '')}") + '</div>'
+        q5 += (f'<p class="sub">CAISO OASIS PNode: <code>{esc(g("lmp_pnode", ""))}</code>. '
+               f'Mapping evidence: {esc(g("lmp_mapping_note", ""))}.</p>')
+        ideal = float(lmp) * 4 * 365
+        q5 += (f'<p class="sub"><b>Illustrative gross spread scenario:</b> '
+               f'1 MW × 4 hours/day × 365 days × ${float(lmp):,.1f}/MWh = '
+               f'${ideal:,.0f}/year. This extrapolates the observed sample, not a forecast '
+               'or profit. It assumes perfect selection of the four highest and four lowest '
+               'hours without chronological constraints and 100% efficiency; it excludes losses, degradation, outages, fees, '
+               'dispatch constraints and all other revenues and costs.</p>')
     else:
         q5 += not_here_yet("day-ahead price history at this POI",
-                           "CAISO OASIS publishes it; it is shown only for a pricing node confirmed by hand in "
-                           "data/poi_pnodes.csv, and this one is not confirmed yet.")
+                           "CAISO OASIS data require a unique, documented, confirmed PNode "
+                           "mapping and a fresh, valid summary. Unconfirmed, ambiguous, missing "
+                           "or stale evidence is withheld; absence does not imply a zero spread.")
 
     # --- 6. will the land pass
-    q6 = ('<p class="sub">Intake scoring under the 2023 IPE rewards site control, permitting progress and system need '
-          'before study begins. Parcel, zoning, Williamson Act and CEC exclusion screens run for Kings and Kern counties '
-          '(<code>caiso-siting parcels</code>, <code>layers screen</code>); results are in <code>outputs/parcels_*.md</code> '
-          'for the nodes they were run on and are not yet rendered per node here.</p>')
+    q6 = ('<p class="sub">Parcel screening is not site control, permitting or an intake result. '
+          'Separate Williamson Act and CEC exclusion screens are not shown here; missing '
+          'screens do not mean no constraints. Verify current county and CEC sources.</p>')
+    if parcel_summary:
+        q6 += ('<details><summary>Archived parcel and zoning summary</summary>'
+               '<p class="warn">Generation and source-data dates are unknown; this is not a '
+               'current screening. Matched by unique name and documented override coordinates. '
+               'Parcel geometry intersects a search buffer; full acreage may extend outside. Distances and zoning use a simple vertex average, not boundary distance or a true area centroid. Coverage and boundaries may change. '
+               'Source layers and method: <a href="https://github.com/mrk-svg/caiso-siting/blob/master/'
+               'src/caiso_siting/parcels.py">parcels.py</a>.</p>'
+               + md_to_html(parcel_summary.replace("# Parcels within ", "# Parcels intersecting a ", 1)
+                  .replace(" km of ", " km buffer around ", 1)
+                  .replace("nearest parcel ", "minimum vertex-mean distance ", 1)
+                  .replace("median ", "median vertex-mean distance ", 1) if parcel_summary.startswith("# Parcels within ") else parcel_summary) + '</details>')
+    else:
+        q6 += not_here_yet("parcel summary", "No safely matched summary is available for this node.")
     q6 += not_public("landowner willingness and option terms",
                      "county assessor parcels give ownership class, not intent; owner names are withheld on purpose.")
 
@@ -693,7 +761,9 @@ def node_page(r: pd.Series, projects: pd.DataFrame, prov: dict, wdat: pd.DataFra
 <dt>geo_score</dt><dd>{fmt('geo_score', g('geo_score', None))}</dd>
 <dt>osm_name</dt><dd>{esc(g('osm_name', '')) or '—'}</dd>
 <dt>lat, lon</dt><dd>{(fmt('lat', lat) + ', ' + fmt('lon', lon)) if has_pos else 'none'}</dd>
-</dl>"""
+</dl>
+<p class="sub">Geocode match scores are heuristics, not probabilities or surveyed accuracy.
+Verify even exact matches independently.</p>"""
     body = f"""<h1>{esc(title)}</h1>
 <p class="sub">{esc(r.county) or 'county unknown'}{(' (' + esc(g('state')) + ')') if g('state', '') else ''} ·
 {esc(r.utility) or 'utility unknown'} · node key <code>{esc(r.node_key)}</code> · CAISO run date {esc(prov['run_date'])}</p>
@@ -976,15 +1046,23 @@ def main() -> None:
     (SITE / "methodology.html").write_text(methodology_page(prov), encoding="utf-8")
     written += 2
 
+    period, changes = latest_node_changes(keep)
+    body = comparison_body(keep, slugs, period, changes)
+    (SITE / "compare.html").write_text(render("Compare & watch", body, "", prov), encoding="utf-8")
+    (SITE / "transmission.html").write_text(render("Regional transmission", transmission_body(), "", prov), encoding="utf-8")
+    written += 1
+    written += 1
+
     by_node = {k: g for k, g in projects.groupby("node_key")} if len(projects) else {}
     wdat_by_node = load_wdat()
     tpd_by_node = load_tpd_rows()
+    parcel_by_node = matched_parcel_summaries(nodes)
     empty = projects.iloc[0:0]
     for r in keep.itertuples(index=False):
         s = pd.Series(r._asdict())
         (SITE / "nodes" / f"{slugs[s.node_key]}.html").write_text(
             node_page(s, by_node.get(s.node_key, empty), prov, wdat_by_node.get(s.node_key),
-                      tpd_by_node.get(s.node_key)), encoding="utf-8")
+                      tpd_by_node.get(s.node_key), parcel_by_node.get(s.node_key)), encoding="utf-8")
         written += 1
 
     map_src = OUT / "nodes_map.html"

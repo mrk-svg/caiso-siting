@@ -48,7 +48,7 @@ MATCH_MIN = 0.85            # same fuzzy rule as nodes.Geocoder
 MAPPING = DATA / "poi_pnodes.csv"
 PNODES = DATA / "pnodes.csv"
 CACHE = DATA / "oasis_cache"
-MAPPING_COLS = ["node_key", "pnode", "confirmed", "note"]
+MAPPING_COLS = ["node_key", "pnode", "confirmed", "note", "utility"]
 SOURCE = "CAISO OASIS PRC_LMP DAM"
 
 Downloader = Callable[[str, pd.Timestamp, pd.Timestamp], str]

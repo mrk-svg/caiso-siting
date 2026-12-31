@@ -121,6 +121,11 @@ def lifetimes(df: pd.DataFrame, run_date: pd.Timestamp) -> tuple[pd.DataFrame, d
         else pd.Series(pd.NaT, index=d.index)
     cod = pd.to_datetime(d["actual_cod"], errors="coerce") if "actual_cod" in d \
         else pd.Series(pd.NaT, index=d.index)
+    # Use one datetime unit across replacements and subtraction (pandas 2.x).
+    run_date = run_date.as_unit("ns")
+    d["queue_date"] = d["queue_date"].astype("datetime64[ns]")
+    wd = wd.astype("datetime64[ns]")
+    cod = cod.astype("datetime64[ns]")
     status = d["sheet_status"].astype(str).str.upper()
 
     excluded = {"excluded_no_queue_date": int(d["queue_date"].isna().sum())}

@@ -137,11 +137,12 @@ def run(name: str, lat: float, lon: float, km: float) -> None:
         df = df.drop(columns="_rings").sort_values("km_to_poi")
         csv_safe(df).to_csv(OUT / f"parcels_{name}.csv", index=False)
 
-    lines = [f"# Parcels within {km} km of {name} ({lat:.5f}, {lon:.5f})", ""]
+    lines = [f"# Parcels intersecting a {km} km buffer around {name} ({lat:.5f}, {lon:.5f})", ""]
+    lines += ["Full parcel acreage may extend outside the search buffer. Distances and zoning use a simple vertex average, not boundary distance or a true area centroid.", ""]
     if len(df):
         lines += [f"- {len(df)} parcels, {df.acres.sum():,.0f} acres total; {(df.ag == 'Y').mean():.0%} flagged agricultural",
                   f"- ≥160 ac parcels: {(df.acres >= 160).sum()}  (a 4-hour 200 MW BESS needs roughly 10–20 ac; a 500 MW solar+storage hybrid 2,500–4,000 ac)",
-                  f"- nearest parcel {df.km_to_poi.min():.2f} km, median {df.km_to_poi.median():.2f} km", ""]
+                  f"- minimum vertex-mean distance {df.km_to_poi.min():.2f} km, median vertex-mean distance {df.km_to_poi.median():.2f} km", ""]
         for col in [c for c in df.columns if c.endswith(("_zoning", "_general_plan"))]:
             lines += [f"## {col.replace('_', ' ')} (by parcel count)", "",
                       df[col].replace("", "—").value_counts().rename_axis(col).reset_index(name="parcels").to_markdown(index=False), ""]

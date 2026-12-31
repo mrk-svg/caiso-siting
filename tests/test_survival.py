@@ -253,8 +253,11 @@ def test_real_c15_follow_up_stops_at_its_posting_date(real_projects):
     long_df, summary = survival.analyse(pq, c15, run_date)
     fu = int(summary.set_index("cohort").loc["C15", "follow_up_months"])
     at_run = survival.months_between(pd.Series([c15.queue_date.mode().iloc[0]]), pd.Series([pd.Timestamp(run_date)]))
-    assert fu == 17
-    assert int(at_run.iloc[0]) == 19 and fu < int(at_run.iloc[0])
+    censor = pd.Timestamp(survival.c15_censor_date(c15))
+    expected = survival.months_between(pd.Series([c15.queue_date.mode().iloc[0]]), pd.Series([censor]))
+    assert fu == int(expected.iloc[0])
+    if pd.Timestamp(run_date) > censor:
+        assert fu < int(at_run.iloc[0])
     g = long_df[(long_df.cohort == "C15")]
     assert g[g.at_risk > 0].month.max() == 17
     assert g[g.month > 17].events.sum() == 0

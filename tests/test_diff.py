@@ -269,3 +269,32 @@ def test_committed_snapshot_loads_and_matches_live_parse(real_queue_path):
     changes, _ = diff.diff(s, live, "committed", "live")
     # same source files -> no NEW/GONE rows between the committed snapshot and a fresh parse
     assert not changes.change.isin(["NEW", "GONE"]).any(), changes.head(20).to_string()
+
+
+def test_load_pair_excludes_unkeyed_rows(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(diff, "DATA", tmp_path)
+    data = pd.DataFrame({"queue_position": ["42", None, "", "nan"], "project_name": ["ok", "a", "b", "c"]})
+    monkeypatch.setattr(diff.caiso_queue, "load_all", lambda _: data.copy())
+    result = diff.load_pair()
+    assert result.index.tolist() == ["PUBLIC:42"]
+    assert "excluding 3 unkeyed rows" in capsys.readouterr().out
+
+
+def test_load_snapshot_omits_invalid_keys(tmp_path):
+    d = write_snapshot(tmp_path / "old", [
+        row("PUBLIC:1"), row("PUBLIC:nan", queue_position=None),
+        row("PUBLIC:2", queue_position="3"), row("OTHER:4"),
+    ])
+    assert diff.load_snapshot(d).index.tolist() == ["PUBLIC:1"]
+
+
+def test_load_snapshot_rejects_duplicate_keys(tmp_path):
+    d = write_snapshot(tmp_path / "dup", [row("PUBLIC:1"), row("PUBLIC:1")])
+    with pytest.raises(ValueError, match="duplicate snapshot keys"):
+        diff.load_snapshot(d)
+
+
+def test_load_snapshot_rejects_all_invalid(tmp_path):
+    d = write_snapshot(tmp_path / "bad", [row("PUBLIC:nan", queue_position=None)])
+    with pytest.raises(ValueError, match="no valid keyed rows"):
+        diff.load_snapshot(d)

@@ -248,6 +248,8 @@ def build_nodes(pq: pd.DataFrame, c15: pd.DataFrame) -> pd.DataFrame:
         poi_base=("poi_base", lambda s: s.mode().iloc[0]),
         county=("county", sole_mode),
         utility=("utility", sole_mode),
+        utility_unambiguous=("utility", lambda s: s.fillna("").str.strip().nunique() == 1
+        and s.fillna("").str.strip().ne("").all()),
         state=("state", sole_mode))
     nodes = labels.join(nodes, how="right").fillna({"poi_base": "", "county": "", "utility": "", "state": ""}).reset_index()
     nodes = nodes[nodes[key] != ""]
@@ -326,41 +328,98 @@ def join_wdat(nodes: pd.DataFrame, withheld: bool = False) -> pd.DataFrame:
 LMP_COLS = ["lmp_tb4_12mo_mean", "lmp_tb4_12mo_p90", "lmp_months"]
 
 
-def join_lmp(nodes: pd.DataFrame) -> pd.DataFrame:
-    """Day-ahead LMP TB4 spread per node from outputs/lmp_tb4_summary.csv (`caiso-siting oasis fetch`, run from a
-    terminal). Only nodes with a hand-confirmed PNode in data/poi_pnodes.csv carry values; everything else is NaN
-    with lmp_months = 0. A first-pass storage revenue screen, not a revenue forecast."""
+def join_lmp(nodes: pd.DataFrame, withheld: bool = False, today=None) -> pd.DataFrame:
+    """Join fresh TB4 only to a unique, documented, operator-confirmed PNode."""
+    from . import oasis
+    for col in ("lmp_tb4_12mo_mean", "lmp_tb4_12mo_p90"):
+        nodes[col] = float("nan")
+    nodes["lmp_months"] = 0
+    for col in ("lmp_last_month", "lmp_pnode", "lmp_mapping_note"):
+        nodes[col] = ""
     path = OUT / "lmp_tb4_summary.csv"
-    if not path.exists():
-        nodes["lmp_tb4_12mo_mean"] = float("nan")
-        nodes["lmp_tb4_12mo_p90"] = float("nan")
-        nodes["lmp_months"] = 0
-        print("lmp: no outputs/lmp_tb4_summary.csv — LMP columns are empty (run `caiso-siting oasis fetch`)")
+    if withheld or not path.exists() or not {"utility_unambiguous", "utility"}.issubset(nodes.columns):
         return nodes
-    s = pd.read_csv(path, dtype={"node_key": str}).drop_duplicates("node_key").set_index("node_key")
-    nodes["lmp_tb4_12mo_mean"] = nodes["node_key"].map(pd.to_numeric(s["tb4_12mo_mean"], errors="coerce"))
-    nodes["lmp_tb4_12mo_p90"] = nodes["node_key"].map(pd.to_numeric(s["tb4_12mo_p90"], errors="coerce"))
-    nodes["lmp_months"] = nodes["node_key"].map(pd.to_numeric(s["months"], errors="coerce")).fillna(0).astype(int)
-    hit = nodes.lmp_months > 0
-    print(f"lmp: {hit.sum()} nodes with day-ahead TB4 from OASIS ({len(s) - hit.sum()} summary rows not in the node table)")
+    s = pd.read_csv(path, dtype=str).fillna("")
+    required = {"node_key", "pnode", "months", "last_month", "tb4_12mo_mean", "tb4_12mo_p90"}
+    if not required.issubset(s.columns):
+        return nodes
+    policy = freshness.load_registry()
+    policy = policy[policy.source_id == "caiso_oasis_lmp"]
+    if len(policy) != 1 or pd.isna(policy.iloc[0].stale_days):
+        return nodes
+    max_age = int(policy.iloc[0].stale_days)
+    for col in ("node_key", "pnode", "last_month"):
+        s[col] = s[col].str.strip()
+    s = s[~s["node_key"].duplicated(keep=False)]
+    dates = pd.to_datetime(s["last_month"], format="%Y-%m", errors="coerce")
+    now = pd.Timestamp(today if today is not None else pd.Timestamp.today()).normalize()
+    age = (now - dates).dt.days
+    valid = s["last_month"].str.fullmatch(r"\d{4}-\d{2}") & age.between(0, max_age)
+    for col in ("months", "tb4_12mo_mean", "tb4_12mo_p90"):
+        s[col] = pd.to_numeric(s[col], errors="coerce")
+        valid &= s[col].ge(0) & s[col].lt(float("inf"))
+    valid &= s["months"].gt(0) & s["months"].mod(1).eq(0)
+    s = s[valid]
+    m = oasis.load_mapping(DATA / "poi_pnodes.csv")
+    if "utility" not in m.columns:
+        return nodes
+    m["utility"] = m["utility"].fillna("").astype(str).str.strip().str.upper()
+    m = m[~m["node_key"].duplicated(keep=False)]
+    m = m[(m["confirmed"] == "yes") & m["pnode"].ne("") & m["note"].str.strip().ne("") & m["utility"].ne("")]
+    s = s.merge(m[["node_key", "pnode", "note", "utility"]], on=["node_key", "pnode"], how="inner")
+    s = s.set_index("node_key")
+    node_utility = nodes["utility"].fillna("").astype(str).str.strip().str.upper()
+    eligible = nodes["utility_unambiguous"].eq(1) & node_utility.eq(nodes["node_key"].map(s["utility"]).fillna(""))
+    for target, source in (("lmp_tb4_12mo_mean", "tb4_12mo_mean"), ("lmp_tb4_12mo_p90", "tb4_12mo_p90")):
+        nodes[target] = nodes["node_key"].map(s[source]).where(eligible)
+    nodes["lmp_months"] = nodes["node_key"].map(s["months"]).where(eligible).fillna(0).astype(int)
+    for target, source in (("lmp_last_month", "last_month"), ("lmp_pnode", "pnode"), ("lmp_mapping_note", "note")):
+        nodes[target] = nodes["node_key"].map(s[source]).where(eligible, "").fillna("")
     return nodes
 
 
-def join_availability(nodes: pd.DataFrame) -> pd.DataFrame:
-    path = DATA / "poi_availability.csv"
+def join_availability(nodes: pd.DataFrame, today=None) -> pd.DataFrame:
+    """Join dated notices only when POI and utility are unambiguous."""
     nodes["c16_poi_status"] = ""
     nodes["c16_poi_note"] = ""
+    path = DATA / "poi_availability.csv"
     if not path.exists():
         return nodes
     av = pd.read_csv(path, dtype=str, comment="#").fillna("")
+    required = {"poi", "utility", "status", "note", "source", "date"}
+    node_fields = {"node_key", "utility", "utility_unambiguous"}
+    if not required.issubset(av.columns) or not node_fields.issubset(nodes.columns):
+        return nodes
+    reg = freshness.load_registry()
+    policy = reg[reg.source_id == "caiso_poi_availability"]
+    if len(policy) != 1 or pd.isna(policy.iloc[0].stale_days):
+        return nodes
+    max_age = int(policy.iloc[0].stale_days)
     av["node_key"] = av["poi"].map(norm_poi)
-    av = av.sort_values("date").groupby("node_key").last()   # latest statement wins
-    m = nodes["node_key"].map(av["status"])
-    nodes["c16_poi_status"] = m.fillna("")
-    nodes["c16_poi_note"] = nodes["node_key"].map(av["note"] + " [" + av["date"] + "]").fillna("")
-    hit = nodes.c16_poi_status != ""
-    print(f"availability: {hit.sum()} nodes carry an official C16 POI statement: "
-          f"{nodes.loc[hit, ['poi_base', 'c16_poi_status']].values.tolist()}")
+    av["utility"] = av["utility"].str.strip().str.upper()
+    av["_date"] = pd.to_datetime(av["date"], format="%Y-%m-%d", errors="coerce")
+    av["_valid"] = av["_date"].notna() & av["source"].str.strip().ne("")
+    av["_valid"] &= av["status"].isin(["AVAILABLE", "UNAVAILABLE", "CONDITIONAL", "RELIEVED"])
+    keys = ["node_key", "utility"]
+    av = av[av["node_key"].ne("") & av["utility"].ne("")]
+    av = av[av.groupby(keys)["_valid"].transform("all")]
+    av = av[av["_date"] == av.groupby(keys)["_date"].transform("max")]
+    av = av[~av.duplicated(keys, keep=False)].set_index(keys)
+    now = pd.Timestamp(today if today is not None else pd.Timestamp.today()).normalize()
+    for i, n in nodes.iterrows():
+        key = (n["node_key"], str(n["utility"]).strip().upper())
+        if n["utility_unambiguous"] != 1 or key not in av.index:
+            continue
+        row = av.loc[key]
+        age = (now - row["_date"]).days
+        if age < 0:
+            continue
+        note = f'{row["note"]} [{row["_date"].date()}; {row["source"]}]'
+        if age <= max_age:
+            nodes.at[i, "c16_poi_status"] = row["status"]
+            nodes.at[i, "c16_poi_note"] = note
+        else:
+            nodes.at[i, "c16_poi_note"] = f'Historical {row["status"]}: {note}'
     return nodes
 
 
@@ -698,7 +757,7 @@ def main() -> None:
     csv_safe(tpd.node_rows(tpd.load_all(), pq)).to_csv(OUT / "tpd_node_rows.csv", index=False)
     nodes = lcr.join(nodes)
     nodes = join_wdat(nodes, withheld=not ok.get("pge_wdat", True))
-    nodes = join_lmp(nodes)
+    nodes = join_lmp(nodes, withheld=not ok.get("caiso_oasis_lmp", False))
     nodes = join_availability(nodes)
     nodes = geocode_nodes(nodes)
     nodes = eia860.join(nodes, withheld=not ok.get("eia860", True))   # needs positions, so after geocoding

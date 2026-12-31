@@ -52,7 +52,12 @@ def load_pair() -> pd.DataFrame:
     for c in TRACKED:
         if c not in df:
             df[c] = pd.NA
-    df["key"] = df["report"] + ":" + df["queue_position"].astype(str).str.strip()
+    pos = df["queue_position"].astype("string").str.strip()
+    valid = (pos.notna() & ~pos.str.lower().isin(["", "nan", "none", "<na>"])).fillna(False)
+    if (~valid).any():
+        print(f"diff: excluding {(~valid).sum()} unkeyed rows from snapshot")
+    df = df.loc[valid].copy()
+    df["key"] = df["report"] + ":" + pos.loc[valid]
     # a queue position can legitimately appear twice only if CAISO duplicated it; keep first
     return df.drop_duplicates("key").set_index("key")
 
@@ -74,6 +79,21 @@ def snapshot() -> Path:
 
 def load_snapshot(d: Path) -> pd.DataFrame:
     df = pd.read_csv(d / "projects.csv", index_col="key", dtype={"queue_position": str})
+    if not {"report", "queue_position"}.issubset(df.columns):
+        raise ValueError("snapshot lacks report or queue_position")
+    key = df.index.to_series().astype("string").str.strip()
+    report = df["report"].astype("string").str.strip()
+    pos = df["queue_position"].astype("string").str.strip()
+    valid = (report.isin(["PUBLIC", "C15"]) & pos.notna()
+             & ~pos.str.lower().isin(["", "nan", "none", "<na>"])
+             & key.eq(report + ":" + pos)).fillna(False)
+    if (~valid).any():
+        print(f"diff: excluding {(~valid).sum()} invalid snapshot rows")
+    df = df.loc[valid]
+    if df.empty:
+        raise ValueError("snapshot has no valid keyed rows")
+    if not df.index.is_unique:
+        raise ValueError("duplicate snapshot keys")
     # format="mixed": pandas otherwise infers the format from row 1 and silently NaT's the rest
     df["current_cod"] = pd.to_datetime(df["current_cod"], errors="coerce", format="mixed")
     for c in ("net_mw", "storage_mw"):
@@ -144,7 +164,12 @@ def write_report(changes: pd.DataFrame, tots: dict, a_name: str, b_name: str) ->
         show = changes.sort_values(["change", "mw"], ascending=[True, False]).copy()
         show["mw"] = show.mw.round(0)
         md.append(show[["change", "project", "poi", "county", "mw", "detail"]].to_markdown(index=False))
-    md += ["", "_Every line above is the difference between two CAISO rows. No reason is stated because CAISO states none._"]
+    md += ["", (
+        "_Events compare keyed queue records only; invalid rows are omitted and "
+        "duplicates may have been collapsed at snapshot creation. NEW/GONE are "
+        "snapshot appearances/disappearances, not proof of real-world additions/"
+        "removals. No reason is stated because CAISO states none._"
+    )]
     (OUT / "diff_latest.md").write_text("\n".join(md))
     csv_safe(changes).to_csv(OUT / "diff_latest.csv", index=False)
     print(f"{len(changes)} changes; wrote outputs/diff_latest.md")

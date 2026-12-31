@@ -400,20 +400,29 @@ def test_geocode_nodes_survives_a_missing_osm_file(monkeypatch, tmp_path):
 
 # ------------------------------------------------------------ join_availability
 
-def test_join_availability_latest_statement_wins(monkeypatch, tmp_path, capsys):
+def test_join_availability_dates_identity_and_ambiguity(monkeypatch, tmp_path):
     (tmp_path / "poi_availability.csv").write_text(
-        "# comment line\n"
         "poi,utility,status,note,source,date\n"
-        "Whirlwind 230 kV,SCE,UNAVAILABLE,old note,src,2025-06-01\n"
-        "WHIRLWIND SUBSTATION,SCE,AVAILABLE,new note,src,2026-01-15\n"
-        "DRY LAKE SW STA,PGAE,AVAILABLE,new station,src,2026-01-15\n"
+        "Whirlwind 230 kV,SCE,UNAVAILABLE,old,src,2025-06-01\n"
+        "Whirlwind Substation,SCE,AVAILABLE,new,src,2026-01-15\n"
+        "Harlan,PGE,AVAILABLE,old,src,2025-01-01\n"
+        "Tesla,SCE,AVAILABLE,other utility,src,2026-01-15\n"
+        "Gates,PGE,AVAILABLE,a,src,2026-01-15\n"
+        "Gates,PGE,UNAVAILABLE,b,src,2026-01-15\n"
+        "Future,PGE,AVAILABLE,future,src,2027-01-01\n"
+        "Invalid,PGE,AVAILABLE,unknown,src,\n"
     )
     monkeypatch.setattr(nodes, "DATA", tmp_path)
-    n = pd.DataFrame({"node_key": ["WHIRLWIND", "VINCENT"], "poi_base": ["WHIRLWIND SUBSTATION", "VINCENT"]})
-    out = nodes.join_availability(n)
-    assert out.c16_poi_status.tolist() == ["AVAILABLE", ""]
-    assert out.c16_poi_note.tolist() == ["new note [2026-01-15]", ""]
-    assert "1 nodes carry an official C16 POI statement" in capsys.readouterr().out
+    n = pd.DataFrame({
+        "node_key": ["WHIRLWIND", "HARLAN", "TESLA", "GATES", "FUTURE", "INVALID", "WHIRLWIND"],
+        "utility": ["SCE", "PGE", "PGE", "PGE", "PGE", "PGE", "SCE"],
+        "utility_unambiguous": [True, True, True, True, True, True, False],
+    })
+    out = nodes.join_availability(n, today="2026-02-01")
+    assert out.c16_poi_status.tolist() == ["AVAILABLE", "", "", "", "", "", ""]
+    assert out.c16_poi_note.iloc[0] == "new [2026-01-15; src]"
+    assert out.c16_poi_note.iloc[1] == "Historical AVAILABLE: old [2025-01-01; src]"
+    assert out.c16_poi_note.iloc[2:].tolist() == ["", "", "", "", ""]
 
 
 def test_join_availability_without_file(monkeypatch, tmp_path):
@@ -552,7 +561,7 @@ def test_build_nodes_real_whirlwind_joins_both_reports(real_nodes):
     w = real_nodes.set_index("node_key").loc["WHIRLWIND"]
     assert w.legacy_active_mw > 0 and w.c15_active_mw > 0
     assert w.operating_mw > 0
-    assert w.pipeline_mw == pytest.approx(w.legacy_active_mw + w.c15_active_mw)
+    assert w.pipeline_mw == pytest.approx(w.legacy_active_mw + w.c15_active_mw + w.c16_active_mw)
     assert w.county == "KERN" and w.utility == "SCE"
 
 

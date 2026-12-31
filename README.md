@@ -223,7 +223,7 @@ vertex to the county's located nodes). Screens are presence-only: the CEC layers
 CAISO and the PTOs publish prose notices saying which POIs can or cannot take Cluster 16 requests (short-circuit duty,
 terminal space, unsponsored lines, new switching stations). No spreadsheet tool ingests these. `data/poi_availability.csv`
 encodes them one row per POI per source, with status AVAILABLE / UNAVAILABLE / CONDITIONAL / RELIEVED and the source URL.
-Rule: only encode a POI a source names. Add a row every time a new notice appears; the latest date wins in the join.
+Rule: encode only sourced notices. A current status requires a valid dated source, a unique latest row and an unambiguous matching utility; stale notices are historical, not current. Missing or conflicted evidence is withheld.
 
 ## Known limitations
 
@@ -233,14 +233,15 @@ Rule: only encode a POI a source names. Add a row every time a new notice appear
 4. Nothing here is load-side. Data center load interconnection has no public queue.
 5. County strings in the C15 file are hand-typed ("king", "San Bernadino", "Kings and Fresno"). Partially fixed in `cluster15.py`.
 
-## Next layers, in the order that changes decisions
+## Decision views and evidence
 
-1. CAISO TPD allocation reports + constraint-mapping workbook (decides who gets deliverability) — join to nodes.
-2. Week-over-week diff of both CAISO files (new withdrawals, COD slips, IA status changes) — the newsletter engine.
-3. OASIS nodal LMP history for the ~40 nodes that matter, not the whole grid — started: `caiso-siting oasis pnodes | suggest | fetch`
-   (terminal-only, rate-limited) computes the day-ahead TB4 spread at PNodes you confirm by hand in `data/poi_pnodes.csv`;
-   see `DATA.md` (`lmp_tb4*.csv`). A first-pass storage revenue screen, not a revenue forecast.
-4. Only then: a UI.
+- `site/transmission.html` contains four partial examples from the CAISO 2025-26 Board-approved plan (linked on the page). They are plan recommendations or further-assessment items, not live project status or node-level capacity.
+- `site/compare.html` compares nodes and shows changes from the latest two valid snapshots using node key and unambiguous utility. Selections are browser-local; if storage is blocked they last only for the page. This is not a notification service.
+- Node pages show archived parcel summaries only when a unique node and documented override coordinates match. Their generation and source dates are unknown. Geometry intersects a search buffer; parcel acreage may extend outside it. Distances and zoning use the vertex average, not a boundary distance or true centroid. Missing constraint screens are not zero constraints.
+- For LMP, `data/poi_pnodes.csv` needs a unique `node_key`, PNode, `confirmed=yes`, matching `utility`, and a source note. An operator must verify the physical relationship from reliable evidence; a similar name or the PNode list alone is not proof. The code does not verify the note itself. Missing, stale, duplicate or mismatched evidence is withheld. The TB4 example is an idealized gross extrapolation, not profit or a forecast, and ignores costs and chronology.
+- POI notices in `data/poi_availability.csv` are manually sourced. C15 heatmap data is not C16 eligibility. Geocodes and overrides retain their provenance and uncertainty; they are not surveyed site locations.
+
+Remaining work includes current authoritative availability notices and verified POI-PNode relationships, dated and refreshed parcel/constraint screens, complete regional coverage and any notification backend. Do not infer availability or zero constraints from missing data.
 
 ## Licensing
 
